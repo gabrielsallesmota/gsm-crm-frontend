@@ -32,6 +32,7 @@ import { useToast } from "../../hooks/useToast";
 import { useDialog } from "../../hooks/useDialog";
 import { can } from "../../auth/permissions";
 import { hasFeature } from "../../auth/features";
+import { isImpersonating } from "../../auth/impersonation";
 import { ActivitySection, TIMELINE_MAX_LIMIT } from "./drawer/ActivitySection";
 import { DrawerHeader } from "./drawer/DrawerHeader";
 import { LeadContact } from "./drawer/LeadContact";
@@ -39,6 +40,7 @@ import { LeadEditForm } from "./drawer/LeadEditForm";
 import { LeadSummary } from "./drawer/LeadSummary";
 import { MoreDetails } from "./drawer/MoreDetails";
 import { TasksSection } from "./drawer/TasksSection";
+import { SensitiveRecords } from "./SensitiveRecords";
 import styles from "./LeadDrawer.module.css";
 
 /** Probabilidade fora de 0–100 é ajustada em silêncio ao salvar (comportamento histórico). */
@@ -390,6 +392,14 @@ export function LeadDrawer({
               <LeadContact lead={lead} />
               <MoreDetails lead={lead} availableTags={availableTags} />
             </>
+          )}
+
+          {hasFeature(user, "automations") && (
+            <SensitiveRecords
+              leadId={lead.id}
+              canAnonymize={user?.role === "admin" && !isImpersonating(user)}
+              readOnly={isImpersonating(user)}
+            />
           )}
 
           <TasksSection

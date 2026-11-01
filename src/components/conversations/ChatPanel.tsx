@@ -15,6 +15,7 @@ import {
   canRetry,
   channelLabel,
   describeSendError,
+  HANDLING_LABELS,
   mergeMessages,
   messageStatusInfo,
   newClientRequestId,
@@ -24,11 +25,61 @@ import {
   type ChatMessage,
   type ConversationDetail,
   type ConversationSummary,
+  type Handling,
 } from "../../utils/messaging";
 import { LeadSidePanel } from "./LeadSidePanel";
 import styles from "./Conversations.module.css";
 
 /** Uma conversa: histórico (atualiza a cada 4 s), resposta em texto e o lead ao lado. */
+/** Chat do site: quem atende agora e as trocas permitidas (assumir, devolver ao robô, encerrar). */
+function HandlingControls({
+  conversationId,
+  handling,
+  reason,
+  onChanged,
+}: {
+  conversationId: string;
+  handling: Handling;
+  reason: string | null;
+  onChanged: () => void;
+}) {
+  const { toastError } = useToast();
+  const [busy, setBusy] = useState(false);
+  async function set(next: Handling) {
+    setBusy(true);
+    try {
+      await conversationsService.setHandling(conversationId, next);
+      onChanged();
+    } catch (err) {
+      toastError(err, "Não foi possível mudar o atendimento.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <span className={styles.handlingBadge} title={reason ?? undefined}>
+        {HANDLING_LABELS[handling]}
+      </span>
+      {handling === "bot" && (
+        <button type="button" className={styles.headerLink} disabled={busy} onClick={() => void set("human")}>
+          Assumir
+        </button>
+      )}
+      {handling === "human" && (
+        <button type="button" className={styles.headerLink} disabled={busy} onClick={() => void set("bot")}>
+          Devolver ao robô
+        </button>
+      )}
+      {handling !== "closed" && (
+        <button type="button" className={styles.headerLink} disabled={busy} onClick={() => void set("closed")}>
+          Encerrar
+        </button>
+      )}
+    </>
+  );
+}
+
 export function ChatPanel({
   conversationId,
   summary,
@@ -184,6 +235,17 @@ export function ChatPanel({
             </span>
           </div>
           <div className={styles.chatActions}>
+            {detail.provider === "webchat" && detail.handling && (
+              <HandlingControls
+                conversationId={conversationId}
+                handling={detail.handling}
+                reason={detail.handoffReason}
+                onChanged={() => {
+                  void load();
+                  onChanged();
+                }}
+              />
+            )}
             {leadId && (
               <Link className={styles.headerLink} to={ROUTES.leadDetail(leadId)}>
                 Abrir lead
@@ -201,7 +263,10 @@ export function ChatPanel({
             const info = messageStatusInfo(m.status);
             return (
               <div key={m.id} className={`${styles.bubbleRow} ${m.direction === "out" ? styles.out : styles.in}`}>
-                <div className={styles.bubble}>
+                <div className={`${styles.bubble} ${m.type === "sensitive" ? styles.bubbleSensitive : ""}`}>
+                  {m.type === "sensitive" && (
+                    <span className={styles.sensitiveTag}>Dado protegido — veja no lead</span>
+                  )}
                   {m.body ? <p className={styles.bubbleText}>{m.body}</p> : <p className={styles.muted}>[mensagem sem texto]</p>}
                   <span className={styles.bubbleMeta}>
                     {m.direction === "out" && m.sentBy?.name ? `${m.sentBy.name} · ` : ""}

@@ -56,7 +56,7 @@ export const CRM_NAV: NavItem[] = [
     to: ROUTES.conversas,
     icon: "conversations",
     label: "Conversas",
-    anyFeature: ["whatsapp", "instagram"],
+    anyFeature: ["whatsapp", "instagram", "automations"],
   },
   { to: ROUTES.clientes, icon: "clients", label: "Clientes", feature: "clients" },
   { to: ROUTES.tarefas, icon: "tasks", label: "Tarefas", feature: "crm" },

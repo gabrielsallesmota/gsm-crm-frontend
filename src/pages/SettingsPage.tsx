@@ -42,8 +42,8 @@ export function SettingsPage() {
     user && hasFeature(user, "notifications") && can(user, "notifications.view")
       ? [{ to: ROUTES.notificacoes, label: "Notificações", hint: "Resumo diário e alertas da equipe" }]
       : [];
-  const automation: NavLinkItem[] =
-    user && hasFeature(user, "crm") && can(user, "automations.view")
+  const automation: NavLinkItem[] = [
+    ...(user && hasFeature(user, "crm") && can(user, "automations.view")
       ? [
           {
             to: ROUTES.automacoes,
@@ -51,7 +51,17 @@ export function SettingsPage() {
             hint: "Follow-up, tarefas atrasadas e oportunidades paradas",
           },
         ]
-      : [];
+      : []),
+    ...(user && hasFeature(user, "automations") && can(user, "automations.view")
+      ? [
+          {
+            to: ROUTES.servicosContratados,
+            label: "Serviços contratados",
+            hint: "Chatbot, avisos e relatórios operados pela GSM",
+          },
+        ]
+      : []),
+  ];
   const team: NavLinkItem[] = can(user, "users.view")
     ? [{ to: ROUTES.equipe, label: "Equipe e usuários", hint: "Convites, papéis e acessos" }]
     : [];

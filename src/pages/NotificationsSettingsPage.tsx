@@ -7,8 +7,6 @@ import {
   useNotificationRecipients,
   useNotificationSettings,
 } from "../hooks/useNotifications";
-import { can } from "../auth/permissions";
-import { isImpersonating } from "../auth/impersonation";
 import { ROUTES } from "../constants/routes";
 import { CompanyPolicyPanel } from "../components/notifications/CompanyPolicyPanel";
 import { DeliveriesPanel } from "../components/notifications/DeliveriesPanel";
@@ -31,8 +29,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 /**
  * Configurações → Notificações (CRM-003B.3). Rota: feature `notifications` +
- * permissão `notifications.view` (admin e gestor). Só o admin edita
- * (`notifications.manage`), nunca em sessão de suporte; o backend recusa de
+ * permissão `notifications.view` (admin e gestor). A política da empresa e os ajustes por perfil
+ * são da GSM (Plataforma → organização): aqui é só consulta, prévia e histórico. O backend recusa de
  * qualquer jeito (403). Nenhuma ação desta tela envia mensagem.
  */
 export function NotificationsSettingsPage() {
@@ -43,7 +41,6 @@ export function NotificationsSettingsPage() {
   const state = useNotificationSettings();
   const { value: settings, setValue, epoch } = useEditableResource(state);
   const recipients = useNotificationRecipients(1);
-  const canEdit = can(user, "notifications.manage") && !isImpersonating(user);
   const isAdmin = user?.role === "admin";
 
   const names = useMemo(
@@ -90,7 +87,6 @@ export function NotificationsSettingsPage() {
                 <CompanyPolicyPanel
                   key={epoch}
                   settings={current}
-                  canEdit={canEdit}
                   onSaved={setValue}
                   onReload={state.reload}
                 />
@@ -99,7 +95,6 @@ export function NotificationsSettingsPage() {
                 <RoleOverridesPanel
                   key={epoch}
                   settings={current}
-                  canEdit={canEdit}
                   onSaved={setValue}
                   onReload={state.reload}
                 />

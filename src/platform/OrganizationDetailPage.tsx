@@ -113,6 +113,7 @@ export function OrganizationDetailPage() {
       {data.tenants.map((tenant) => (
         <TenantPanel
           key={tenant.id}
+          orgId={org.id}
           tenant={tenant}
           features={catalog?.features ?? []}
           onChanged={reload}
@@ -153,10 +154,12 @@ export function OrganizationDetailPage() {
 }
 
 function TenantPanel({
+  orgId,
   tenant,
   features,
   onChanged,
 }: {
+  orgId: string;
   tenant: TenantDetail;
   features: FeatureDefinition[];
   onChanged: () => void;
@@ -230,6 +233,9 @@ function TenantPanel({
         </div>
         {!tenant.isPlatformInternal && (
           <div className={styles.actions}>
+            <Link to={ROUTES.platformTenantServices(orgId, tenant.id)} className={styles.backLink} style={{ color: "inherit" }}>
+              Contratos e serviços
+            </Link>
             <Button onClick={() => setSupport(true)}>Iniciar sessão de suporte</Button>
             {tenant.status === "suspended" ? (
               <Button onClick={() => void toggleTenant()}>Reativar tenant</Button>

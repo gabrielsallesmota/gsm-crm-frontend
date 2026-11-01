@@ -103,9 +103,11 @@ describe("F-32 mapa de guards por rota (o que cada tela exige)", () => {
       ROUTES.platformOrganizations,
       ROUTES.platformOrganizationNew,
       "/platform/organizations/:id",
+      "/platform/organizations/:id/tenants/:tenantId/services",
       ROUTES.platformAudit,
       ROUTES.platformSessions,
       ROUTES.platformN8n,
+      ROUTES.platformAutomations,
       "/platform/*",
     ];
     expect(open.filter((p) => !allowedOpen.includes(p)).sort()).toEqual([]);

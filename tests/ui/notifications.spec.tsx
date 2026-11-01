@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../src/services/NotificationsService", () => ({
   notificationsService: {
     getSettings: vi.fn(),
-    updateSettings: vi.fn(),
     getMyPreferences: vi.fn(),
     updateMyPreferences: vi.fn(),
     listRecipients: vi.fn(),
@@ -29,8 +28,12 @@ import { WhatsappContactPanel } from "../../src/components/notifications/Whatsap
 import { MyNotificationsPage } from "../../src/pages/MyNotificationsPage";
 import { NotificationsSettingsPage } from "../../src/pages/NotificationsSettingsPage";
 import { RequireFeature, RequirePermission } from "../../src/routes/RequirePermission";
-import { notificationsService } from "../../src/services/NotificationsService";
+import {
+  notificationsService,
+  type UpdateSettingsInput,
+} from "../../src/services/NotificationsService";
 import type { AuthUser } from "../../src/types/auth";
+import type { NotificationSettings } from "../../src/types/notifications";
 import { ApiError } from "../../src/types/common";
 import {
   toDelivery,
@@ -41,6 +44,8 @@ import {
 } from "../../src/utils/notifications";
 
 const api = vi.mocked(notificationsService);
+// Gravação da política é da Plataforma GSM: o painel recebe a função (`persist`).
+const saveSettings = vi.fn<(input: UpdateSettingsInput) => Promise<NotificationSettings>>();
 
 afterEach(cleanup);
 
@@ -173,7 +178,7 @@ describe("CompanyPolicyPanel", () => {
     render(
       <CompanyPolicyPanel
         settings={current}
-        canEdit={canEdit}
+        persist={canEdit ? saveSettings : undefined}
         onSaved={onSaved}
         onReload={onReload}
       />,
@@ -187,12 +192,12 @@ describe("CompanyPolicyPanel", () => {
     const save = screen.getByRole("button", { name: "Salvar política" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Horário (diário)"), { target: { value: "07:30" } });
-    expect(api.updateSettings).not.toHaveBeenCalled(); // navegar pelos campos não grava
+    expect(saveSettings).not.toHaveBeenCalled(); // navegar pelos campos não grava
     expect(save.disabled).toBe(false);
   });
 
   it("envia PATCH parcial com a versão lida", async () => {
-    api.updateSettings.mockResolvedValue(
+    saveSettings.mockResolvedValue(
       settings({
         version: 5,
         policy: { ...POLICY, schedule: { ...POLICY.schedule, time: "07:30" } },
@@ -202,7 +207,7 @@ describe("CompanyPolicyPanel", () => {
     fireEvent.change(screen.getByLabelText("Horário (diário)"), { target: { value: "07:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar política" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(api.updateSettings).toHaveBeenCalledWith({
+    expect(saveSettings).toHaveBeenCalledWith({
       version: 4,
       policy: { schedule: { time: "07:30" } },
     });
@@ -210,7 +215,7 @@ describe("CompanyPolicyPanel", () => {
   });
 
   it("409: avisa que outra sessão alterou e oferece recarregar, sem sobrescrever", async () => {
-    api.updateSettings.mockRejectedValue(new ApiError(409, "As configurações foram alteradas"));
+    saveSettings.mockRejectedValue(new ApiError(409, "As configurações foram alteradas"));
     const { onSaved, onReload } = renderPanel();
     fireEvent.change(screen.getByLabelText("Horário (diário)"), { target: { value: "07:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar política" }));
@@ -218,11 +223,11 @@ describe("CompanyPolicyPanel", () => {
     expect(onSaved).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Recarregar configurações" }));
     expect(onReload).toHaveBeenCalled();
-    expect(api.updateSettings).toHaveBeenCalledTimes(1); // nenhuma segunda tentativa automática
+    expect(saveSettings).toHaveBeenCalledTimes(1); // nenhuma segunda tentativa automática
   });
 
   it("422: mostra a mensagem de validação do backend", async () => {
-    api.updateSettings.mockRejectedValue(new ApiError(422, "Horário inválido: use HH:MM"));
+    saveSettings.mockRejectedValue(new ApiError(422, "Horário inválido: use HH:MM"));
     renderPanel();
     fireEvent.change(screen.getByLabelText("Horário (diário)"), { target: { value: "07:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar política" }));
@@ -234,7 +239,7 @@ describe("CompanyPolicyPanel", () => {
     expect(screen.queryByRole("button", { name: "Salvar política" })).toBeNull();
     // <fieldset disabled> desabilita os campos filhos (não é a propriedade do input)
     expect(screen.getByLabelText("Horário (diário)").matches(":disabled")).toBe(true);
-    expect(screen.getByText(/Somente o administrador altera/)).toBeTruthy();
+    expect(screen.getByText(/A política da empresa é configurada pela GSM/)).toBeTruthy();
   });
 
   it("empresa sem configuração salva usa o padrão e avisa que nada foi gravado", () => {
@@ -256,10 +261,15 @@ describe("CompanyPolicyPanel", () => {
 
 describe("RoleOverridesPanel", () => {
   it("vendedor não oferece escopo de equipe e salva só o ajuste do perfil", async () => {
-    api.updateSettings.mockResolvedValue(settings({ version: 5 }));
+    saveSettings.mockResolvedValue(settings({ version: 5 }));
     const onSaved = vi.fn();
     render(
-      <RoleOverridesPanel settings={settings()} canEdit onSaved={onSaved} onReload={vi.fn()} />,
+      <RoleOverridesPanel
+        settings={settings()}
+        persist={saveSettings}
+        onSaved={onSaved}
+        onReload={vi.fn()}
+      />,
     );
     fireEvent.click(screen.getByRole("tab", { name: /Vendedor/ }));
     expect((screen.getByLabelText("Dados incluídos") as HTMLSelectElement).disabled).toBe(true);
@@ -267,7 +277,7 @@ describe("RoleOverridesPanel", () => {
     fireEvent.change(screen.getByLabelText("Horário (diário)"), { target: { value: "09:00" } });
     fireEvent.click(screen.getByRole("button", { name: /Salvar ajuste de Vendedor/ }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    const call = api.updateSettings.mock.calls[0]?.[0];
+    const call = saveSettings.mock.calls[0]?.[0];
     expect(call?.version).toBe(4);
     // esparso: só o que diverge da empresa; vendedor nunca recebe escopo TEAM
     expect(call?.roles).toEqual({ vendedor: { schedule: { time: "09:00" } } });
@@ -275,7 +285,12 @@ describe("RoleOverridesPanel", () => {
 
   it("salvar fica desabilitado enquanto o perfil não diverge da empresa", () => {
     render(
-      <RoleOverridesPanel settings={settings()} canEdit onSaved={vi.fn()} onReload={vi.fn()} />,
+      <RoleOverridesPanel
+        settings={settings()}
+        persist={saveSettings}
+        onSaved={vi.fn()}
+        onReload={vi.fn()}
+      />,
     );
     fireEvent.click(screen.getByLabelText(/Personalizar para Gestor/));
     expect(
@@ -285,26 +300,24 @@ describe("RoleOverridesPanel", () => {
   });
 
   it("desmarcar 'personalizar' remove o ajuste do perfil", async () => {
-    api.updateSettings.mockResolvedValue(settings({ version: 5 }));
+    saveSettings.mockResolvedValue(settings({ version: 5 }));
     const withOverride = settings({ roles: { gestor: { content: { leads: { mode: "count" } } } } });
     render(
-      <RoleOverridesPanel settings={withOverride} canEdit onSaved={vi.fn()} onReload={vi.fn()} />,
-    );
-    fireEvent.click(screen.getByLabelText(/Personalizar para Gestor/));
-    fireEvent.click(screen.getByRole("button", { name: /Salvar ajuste de Gestor/ }));
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalled());
-    expect(api.updateSettings).toHaveBeenCalledWith({ version: 4, roles: { gestor: null } });
-  });
-
-  it("gestor só visualiza", () => {
-    render(
       <RoleOverridesPanel
-        settings={settings()}
-        canEdit={false}
+        settings={withOverride}
+        persist={saveSettings}
         onSaved={vi.fn()}
         onReload={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByLabelText(/Personalizar para Gestor/));
+    fireEvent.click(screen.getByRole("button", { name: /Salvar ajuste de Gestor/ }));
+    await waitFor(() => expect(saveSettings).toHaveBeenCalled());
+    expect(saveSettings).toHaveBeenCalledWith({ version: 4, roles: { gestor: null } });
+  });
+
+  it("gestor só visualiza", () => {
+    render(<RoleOverridesPanel settings={settings()} onSaved={vi.fn()} onReload={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /Salvar ajuste/ })).toBeNull();
   });
 });
@@ -458,7 +471,9 @@ describe("WhatsappContactPanel", () => {
 
   it("sessão de suporte: tudo desabilitado", () => {
     renderPanel(prefs(), true);
-    expect((screen.getByLabelText("Telefone (o mesmo do seu cadastro)") as HTMLInputElement).disabled).toBe(true);
+    expect(
+      (screen.getByLabelText("Telefone (o mesmo do seu cadastro)") as HTMLInputElement).disabled,
+    ).toBe(true);
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
   });
 });
@@ -897,9 +912,10 @@ describe("NotificationsSettingsPage", () => {
     api.listRecipients.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 50 });
   });
 
-  it("admin vê e edita; as seções estão em abas", async () => {
+  it("admin só consulta (quem edita é a GSM); as seções estão em abas", async () => {
     renderAs(user(), <NotificationsSettingsPage />);
-    expect(await screen.findByRole("button", { name: "Salvar política" })).toBeTruthy();
+    expect(await screen.findByText(/A política da empresa é configurada pela GSM/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salvar política" })).toBeNull();
     for (const name of [
       "Política da empresa",
       "Por perfil",
@@ -914,7 +930,7 @@ describe("NotificationsSettingsPage", () => {
 
   it("gestor consulta a política, mas não edita", async () => {
     renderAs(user({ role: "gestor" }), <NotificationsSettingsPage />);
-    expect(await screen.findByText(/Somente o administrador altera/)).toBeTruthy();
+    expect(await screen.findByText(/A política da empresa é configurada pela GSM/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Salvar política" })).toBeNull();
   });
 
@@ -923,7 +939,7 @@ describe("NotificationsSettingsPage", () => {
       user({ impersonation: { mode: "write", expiresAt: "2099-01-01T00:00:00Z" } as never }),
       <NotificationsSettingsPage />,
     );
-    expect(await screen.findByText(/Somente o administrador altera/)).toBeTruthy();
+    expect(await screen.findByText(/A política da empresa é configurada pela GSM/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Salvar política" })).toBeNull();
   });
 
@@ -954,8 +970,8 @@ describe("NotificationsSettingsPage", () => {
 
   it("não grava nada ao abrir (só GET)", async () => {
     renderAs(user(), <NotificationsSettingsPage />);
-    await screen.findByRole("button", { name: "Salvar política" });
-    expect(api.updateSettings).not.toHaveBeenCalled();
+    await screen.findByText(/A política da empresa é configurada pela GSM/);
+    expect(saveSettings).not.toHaveBeenCalled();
     expect(api.updateMyPreferences).not.toHaveBeenCalled();
   });
 });
@@ -981,7 +997,9 @@ describe("MyNotificationsPage", () => {
       <MyNotificationsPage />,
     );
     expect(await screen.findByText(/Sessão de suporte/)).toBeTruthy();
-    expect((screen.getByLabelText("Telefone (o mesmo do seu cadastro)") as HTMLInputElement).disabled).toBe(true);
+    expect(
+      (screen.getByLabelText("Telefone (o mesmo do seu cadastro)") as HTMLInputElement).disabled,
+    ).toBe(true);
     expect(screen.queryByRole("button", { name: "Salvar preferências" })).toBeNull();
   });
 

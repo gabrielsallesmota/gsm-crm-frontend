@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "../common/Button";
 import form from "../common/Form.module.css";
-import { notificationsService } from "../../services/NotificationsService";
+import type { UpdateSettingsInput } from "../../services/NotificationsService";
 import { policyPatch } from "../../utils/notifications";
 import type { NotificationSettings } from "../../types/notifications";
 import { NotificationPolicyFields } from "./NotificationPolicyFields";
@@ -10,31 +10,33 @@ import { saveFailure, type SaveState } from "../../utils/saveState";
 import styles from "./Notifications.module.css";
 
 /**
- * Política da empresa. Admin edita e salva EXPLICITAMENTE (nada sai
+ * Política da empresa. Só a GSM edita (Plataforma) e salva EXPLICITAMENTE (nada sai
  * enquanto a pessoa navega pelos campos); o PATCH leva só o que mudou e a
  * `version` lida — 409 nunca sobrescreve a outra sessão.
  */
 export function CompanyPolicyPanel({
   settings,
-  canEdit,
+  persist,
   onSaved,
   onReload,
 }: {
   settings: NotificationSettings;
-  canEdit: boolean;
+  /** Só a Plataforma GSM passa (grava NA organização). Sem ele, o painel é só leitura. */
+  persist?: (input: UpdateSettingsInput) => Promise<NotificationSettings>;
   onSaved: (next: NotificationSettings) => void;
   onReload: () => void;
 }) {
+  const canEdit = persist !== undefined;
   const [draft, setDraft] = useState(settings.policy);
   const [state, setState] = useState<SaveState>({ kind: "idle" });
   const patch = policyPatch(settings.policy, draft);
   const noRecipients = draft.enabled && draft.recipient.roles.length === 0;
 
   async function save() {
-    if (!patch) return;
+    if (!persist || !patch) return;
     setState({ kind: "saving" });
     try {
-      const next = await notificationsService.updateSettings({
+      const next = await persist({
         version: settings.version,
         policy: patch,
       });
@@ -59,7 +61,7 @@ export function CompanyPolicyPanel({
       )}
       {!canEdit && (
         <p className={`${styles.notice} ${styles.info}`}>
-          Somente o administrador altera a política da empresa. Você pode consultá-la e ajustar suas
+          A política da empresa é configurada pela GSM. Você pode consultá-la e ajustar as suas
           preferências em Meu perfil → Minhas notificações.
         </p>
       )}

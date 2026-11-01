@@ -74,6 +74,10 @@ const IntegrationsPage = lazyPage(() => import("../pages/IntegrationsPage"), "In
 const SdrDashboardPage = lazyPage(() => import("../pages/SdrDashboardPage"), "SdrDashboardPage");
 // Central de Notificações (CRM-003B.3) — chunks próprios.
 const AutomationsPage = lazyPage(() => import("../pages/AutomationsPage"), "AutomationsPage");
+const ContractedServicesPage = lazyPage(
+  () => import("../pages/ContractedServicesPage"),
+  "ContractedServicesPage",
+);
 const NotificationsSettingsPage = lazyPage(
   () => import("../pages/NotificationsSettingsPage"),
   "NotificationsSettingsPage",
@@ -119,7 +123,12 @@ const OrganizationDetailPage = lazyPage(
   () => import("../platform/OrganizationDetailPage"),
   "OrganizationDetailPage",
 );
+const TenantServicesPage = lazyPage(() => import("../platform/TenantServicesPage"), "TenantServicesPage");
 const PlatformAuditPage = lazyPage(() => import("../platform/PlatformAuditPage"), "PlatformAuditPage");
+const AutomationsPlatformPage = lazyPage(
+  () => import("../platform/AutomationsPlatformPage"),
+  "AutomationsPlatformPage",
+);
 const N8nIntegrationsPage = lazyPage(() => import("../platform/N8nIntegrationsPage"), "N8nIntegrationsPage");
 const SupportSessionsPage = lazyPage(
   () => import("../platform/SupportSessionsPage"),
@@ -144,8 +153,13 @@ export const router = createBrowserRouter([
       { path: ROUTES.platformOrganizations, element: platformPage(<OrganizationsPage />) },
       { path: ROUTES.platformOrganizationNew, element: platformPage(<OrganizationNewPage />) },
       { path: "/platform/organizations/:id", element: platformPage(<OrganizationDetailPage />) },
+      {
+        path: "/platform/organizations/:id/tenants/:tenantId/services",
+        element: platformPage(<TenantServicesPage />),
+      },
       { path: ROUTES.platformAudit, element: platformPage(<PlatformAuditPage />) },
       { path: ROUTES.platformN8n, element: platformPage(<N8nIntegrationsPage />) },
+      { path: ROUTES.platformAutomations, element: platformPage(<AutomationsPlatformPage />) },
       { path: ROUTES.platformSessions, element: platformPage(<SupportSessionsPage />) },
       { path: "/platform/*", element: <NotFoundPage /> },
     ],
@@ -158,10 +172,10 @@ export const router = createBrowserRouter([
       { path: ROUTES.pipeline, element: contracted("crm", <PipelinePage />) },
       { path: ROUTES.leads, element: contracted("crm", <LeadsPage />) },
       { path: `${ROUTES.leads}/:id`, element: contracted("crm", <LeadsPage />) },
-      { path: ROUTES.conversas, element: contracted(["whatsapp", "instagram"], <ConversationsPage />) },
+      { path: ROUTES.conversas, element: contracted(["whatsapp", "instagram", "automations"], <ConversationsPage />) },
       {
         path: `${ROUTES.conversas}/:id`,
-        element: contracted(["whatsapp", "instagram"], <ConversationsPage />),
+        element: contracted(["whatsapp", "instagram", "automations"], <ConversationsPage />),
       },
       { path: ROUTES.clientes, element: contracted("clients", <ClientsPage />) },
       { path: `${ROUTES.clientes}/:id`, element: contracted("clients", <ClientsPage />) },
@@ -193,6 +207,10 @@ export const router = createBrowserRouter([
       {
         path: ROUTES.automacoes,
         element: contractedAndGuarded("crm", "automations.view", <AutomationsPage />),
+      },
+      {
+        path: ROUTES.servicosContratados,
+        element: contractedAndGuarded("automations", "automations.view", <ContractedServicesPage />),
       },
       {
         path: ROUTES.notificacoes,

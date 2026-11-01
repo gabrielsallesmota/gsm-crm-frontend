@@ -37,4 +37,9 @@ export default [
       'no-undef': 'off',
     },
   },
+  // Widget do chatbot (servido como arquivo estático no site do cliente): JS puro de navegador.
+  {
+    files: ['public/widget/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser } },
+  },
 ];

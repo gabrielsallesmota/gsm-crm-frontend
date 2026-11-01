@@ -25,7 +25,9 @@ export type TenantFeature =
   | "notifications"
   | "calendar_task_integrations"
   | "instagram"
-  | "whatsapp";
+  | "whatsapp"
+  // Plataforma de automações n8n (ADR 0015 do backend) — reservada até homologar.
+  | "automations";
 
 export const FEATURE_DEFAULTS: Record<TenantFeature, boolean> = {
   crm: true,
@@ -38,6 +40,7 @@ export const FEATURE_DEFAULTS: Record<TenantFeature, boolean> = {
   calendar_task_integrations: false,
   instagram: false,
   whatsapp: false,
+  automations: false,
 };
 
 export const FEATURE_LABELS: Record<TenantFeature, string> = {
@@ -51,6 +54,7 @@ export const FEATURE_LABELS: Record<TenantFeature, string> = {
   calendar_task_integrations: "Agendas e tarefas Google/Microsoft",
   instagram: "Instagram Direct",
   whatsapp: "WhatsApp",
+  automations: "Automações personalizadas",
 };
 
 type WithFeatures = Pick<AuthUser, "features"> | null | undefined;

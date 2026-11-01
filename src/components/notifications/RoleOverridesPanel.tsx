@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "../common/Button";
 import form from "../common/Form.module.css";
 import { roleLabel, type TenantRole } from "../../auth/permissions";
-import { notificationsService } from "../../services/NotificationsService";
+import type { UpdateSettingsInput } from "../../services/NotificationsService";
 import { applyPatch, roleOverrideBody } from "../../utils/notifications";
 import type { NotificationSettings } from "../../types/notifications";
 import { NotificationPolicyFields } from "./NotificationPolicyFields";
@@ -14,15 +14,17 @@ const ROLES: TenantRole[] = ["admin", "gestor", "vendedor"];
 
 export function RoleOverridesPanel({
   settings,
-  canEdit,
+  persist,
   onSaved,
   onReload,
 }: {
   settings: NotificationSettings;
-  canEdit: boolean;
+  /** Só a Plataforma GSM passa (grava NA organização). Sem ele, o painel é só leitura. */
+  persist?: (input: UpdateSettingsInput) => Promise<NotificationSettings>;
   onSaved: (next: NotificationSettings) => void;
   onReload: () => void;
 }) {
+  const canEdit = persist !== undefined;
   const [role, setRole] = useState<TenantRole>("gestor");
   const saved = settings.roles[role];
   const [custom, setCustom] = useState(Boolean(saved));
@@ -44,10 +46,10 @@ export function RoleOverridesPanel({
     : Boolean(saved);
 
   async function save() {
-    if (custom && !body) return;
+    if (!persist || (custom && !body)) return;
     setState({ kind: "saving" });
     try {
-      const next = await notificationsService.updateSettings({
+      const next = await persist({
         version: settings.version,
         roles: { [role]: custom ? (body ?? null) : null },
       });

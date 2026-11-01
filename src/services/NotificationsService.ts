@@ -23,6 +23,9 @@ import type {
 
 /**
  * Central de Notificações (CRM-003B.3) — consome as APIs reais do B.2.
+ * A POLÍTICA da empresa (e os ajustes por perfil) é só da GSM: o cliente lê em
+ * `/notifications/settings` e a Plataforma GSM grava em
+ * `/platform/tenants/{id}/notifications/settings`. A preferência pessoal continua do usuário.
  * Nenhuma chamada aqui envia mensagem (o WhatsApp entra no B.8) e nenhuma
  * fala com n8n/Google/Microsoft. Autorização: backend (feature
  * `notifications`, papel, sessão de suporte).
@@ -30,6 +33,7 @@ import type {
 
 type Dto = Record<string, unknown>;
 const BASE = "/api/v1/notifications";
+const platformBase = (tenantId: string) => `/api/v1/platform/tenants/${tenantId}/notifications`;
 
 function json(method: string, body: unknown): RequestInit {
   return { method, body: JSON.stringify(body) };
@@ -53,7 +57,9 @@ export interface UpdateSettingsInput {
 
 export interface NotificationsApi {
   getSettings(): Promise<NotificationSettings>;
-  updateSettings(input: UpdateSettingsInput): Promise<NotificationSettings>;
+  /** Plataforma GSM: política de UMA organização. */
+  getTenantSettings(tenantId: string): Promise<NotificationSettings>;
+  updateTenantSettings(tenantId: string, input: UpdateSettingsInput): Promise<NotificationSettings>;
   getMyPreferences(): Promise<MyPreferences>;
   updateMyPreferences(input: UpdateMyPreferencesInput): Promise<MyPreferences>;
   listRecipients(page: number, pageSize?: number): Promise<Page<Recipient>>;
@@ -70,11 +76,20 @@ class NotificationsApiClient implements NotificationsApi {
     return toSettings(await apiRequest<Dto>(`${BASE}/settings`));
   }
 
-  async updateSettings(input: UpdateSettingsInput): Promise<NotificationSettings> {
+  async getTenantSettings(tenantId: string): Promise<NotificationSettings> {
+    return toSettings(await apiRequest<Dto>(`${platformBase(tenantId)}/settings`));
+  }
+
+  async updateTenantSettings(
+    tenantId: string,
+    input: UpdateSettingsInput,
+  ): Promise<NotificationSettings> {
     const body: Dto = { version: input.version };
     if (input.policy) body.policy = input.policy;
     if (input.roles && Object.keys(input.roles).length) body.roles = input.roles;
-    return toSettings(await apiRequest<Dto>(`${BASE}/settings`, json("PATCH", body)));
+    return toSettings(
+      await apiRequest<Dto>(`${platformBase(tenantId)}/settings`, json("PATCH", body)),
+    );
   }
 
   async getMyPreferences(): Promise<MyPreferences> {
@@ -125,7 +140,8 @@ function unavailable(): never {
 
 const demo: NotificationsApi = {
   getSettings: async () => unavailable(),
-  updateSettings: async () => unavailable(),
+  getTenantSettings: async () => unavailable(),
+  updateTenantSettings: async () => unavailable(),
   getMyPreferences: async () => unavailable(),
   updateMyPreferences: async () => unavailable(),
   listRecipients: async () => unavailable(),

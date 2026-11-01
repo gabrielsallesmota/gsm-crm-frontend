@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../common/Button";
 import { ROUTES } from "../../constants/routes";
-import { notificationsService } from "../../services/NotificationsService";
 import { SaveFeedback } from "../notifications/SaveFeedback";
 import { saveFailure, type SaveState } from "../../utils/saveState";
 import type { NotificationSettings, PolicyPatch } from "../../types/notifications";
+import type { UpdateSettingsInput } from "../../services/NotificationsService";
 import notify from "../notifications/Notifications.module.css";
 import styles from "./Automations.module.css";
 
@@ -62,17 +62,19 @@ function patchFor(id: NotificationRuleId, enabled: boolean): PolicyPatch {
 export function NotificationRuleCard({
   id,
   settings,
-  canEdit,
+  persist,
   onSaved,
   onReload,
 }: {
   id: NotificationRuleId;
   settings: NotificationSettings | null;
-  canEdit: boolean;
+  /** Só a Plataforma GSM passa (grava NA organização). Sem ele, o painel é só leitura. */
+  persist?: (input: UpdateSettingsInput) => Promise<NotificationSettings>;
   onSaved: (next: NotificationSettings) => void;
   onReload: () => void;
 }) {
   const copy = COPY[id];
+  const canEdit = persist !== undefined;
   const saved = settings ? isOn(id, settings) : false;
   const [enabled, setEnabled] = useState(saved);
   const [state, setState] = useState<SaveState>({ kind: "idle" });
@@ -80,10 +82,10 @@ export function NotificationRuleCard({
   const dirty = enabled !== saved;
 
   async function save() {
-    if (!settings || !dirty) return;
+    if (!persist || !settings || !dirty) return;
     setState({ kind: "saving" });
     try {
-      const next = await notificationsService.updateSettings({
+      const next = await persist({
         version: settings.version,
         policy: patchFor(id, enabled),
       });

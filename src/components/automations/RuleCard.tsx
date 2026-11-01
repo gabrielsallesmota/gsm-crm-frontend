@@ -1,32 +1,33 @@
 import { useState } from "react";
 import { Button } from "../common/Button";
-import { automationsService } from "../../services/AutomationsService";
 import { SaveFeedback } from "../notifications/SaveFeedback";
 import { saveFailure, type SaveState } from "../../utils/saveState";
 import { RULE_COPY, changedParams, validateDraft } from "../../utils/automations";
 import { RENEWAL_ALERT_MODE_LABEL } from "../../types/client";
 import { ALERT_MODE_BY_INDEX, alertModeFromIndex } from "../../utils/renewal";
-import type { AutomationRule } from "../../types/automations";
+import type { AutomationRule, UpdateAutomationInput } from "../../types/automations";
 import notify from "../notifications/Notifications.module.css";
 import styles from "./Automations.module.css";
 
 /**
  * Uma regra própria da CRM-003C (follow-up, tarefa atrasada, oportunidade parada).
  * Salvar é EXPLÍCITO e leva só o que mudou + a `version` lida: 409 nunca sobrescreve a
- * alteração de outra pessoa. Quem não é admin só consulta.
+ * alteração de outra pessoa. Só a GSM altera (Plataforma → organização); o cliente consulta.
  */
 export function RuleCard({
   rule,
-  canEdit,
+  persist,
   onSaved,
   onReload,
 }: {
   rule: AutomationRule;
-  canEdit: boolean;
+  /** Só a Plataforma GSM passa (grava NA organização). Sem ele, o painel é só leitura. */
+  persist?: (input: UpdateAutomationInput) => Promise<AutomationRule>;
   onSaved: (next: AutomationRule) => void;
   onReload: () => void;
 }) {
   const copy = RULE_COPY[rule.key];
+  const canEdit = persist !== undefined;
   const [enabled, setEnabled] = useState(rule.enabled);
   const [draft, setDraft] = useState<Record<string, number | null>>({ ...rule.params });
   const [state, setState] = useState<SaveState>({ kind: "idle" });
@@ -40,10 +41,10 @@ export function RuleCard({
   }
 
   async function save() {
-    if (!dirty || problem) return;
+    if (!persist || !dirty || problem) return;
     setState({ kind: "saving" });
     try {
-      const next = await automationsService.update(rule.key, {
+      const next = await persist({
         version: rule.version,
         enabled: enabled !== rule.enabled ? enabled : undefined,
         params,

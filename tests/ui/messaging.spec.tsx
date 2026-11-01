@@ -16,6 +16,7 @@ vi.mock("../../src/services/MessagingService", () => ({
     retry: vi.fn(),
     markRead: vi.fn(),
     linkLead: vi.fn(),
+    setHandling: vi.fn(),
   },
   messagingSettingsService: { get: vi.fn(), save: vi.fn() },
 }));
@@ -87,6 +88,8 @@ const summary = (extra: Partial<ConversationSummary> = {}): ConversationSummary 
     pipeline: { id: "p1", name: "Comercial" },
     stage: { id: "s-novo", name: "Novo" },
   },
+  handling: null,
+  handoffRequestedAt: null,
   ...extra,
 });
 
@@ -99,6 +102,9 @@ const detail = (extra: Partial<ConversationDetail> = {}): ConversationDetail => 
   identityConfirmed: true,
   account: { username: null, phone: "+5511900000000", status: "connected" },
   reply: { allowed: true, reason: null, until: null },
+  handling: null,
+  handoffRequestedAt: null,
+  handoffReason: null,
   ...extra,
 });
 
@@ -223,6 +229,22 @@ describe("Conversas — chat", () => {
     const { container } = chat();
     expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeTruthy();
     expect(container.querySelector("img[src='x']")).toBeNull();
+  });
+
+  it("chat do site: mostra quem atende, deixa a equipe assumir e marca o dado protegido", async () => {
+    conv.get.mockResolvedValue(
+      detail({ provider: "webchat", handling: "bot", phone: null, identityConfirmed: false }),
+    );
+    conv.page.mockResolvedValue({
+      items: [message({ type: "sensitive", body: "CPF informado: ***.***.***-25" })],
+      serverTime: "2026-10-28T12:00:05Z",
+    });
+    conv.setHandling.mockResolvedValue();
+    chat();
+    expect(await screen.findByText("Robô atendendo")).toBeTruthy();
+    expect(screen.getByText("Dado protegido — veja no lead")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Assumir" }));
+    await waitFor(() => expect(conv.setHandling).toHaveBeenCalledWith("c1", "human"));
   });
 });
 

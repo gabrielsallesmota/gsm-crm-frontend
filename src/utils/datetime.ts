@@ -63,3 +63,10 @@ export function browserTimeZone(): string {
     return "local";
   }
 }
+
+/** `2026-10-01` → `01/10/2026` (data de calendário, sem fuso). */
+export function formatDay(value: string | null): string {
+  if (!value) return "—";
+  const [y, m, d] = value.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+}

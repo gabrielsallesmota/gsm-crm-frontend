@@ -34,6 +34,8 @@ export const ROUTES = {
   minhasNotificacoes: "/perfil/notificacoes",
   // Automações comerciais (CRM-003C).
   automacoes: "/configuracoes/automacoes",
+  // Plataforma de automações (ADR 0015): o que a GSM opera para a empresa — só leitura.
+  servicosContratados: "/configuracoes/servicos-contratados",
   // Conexões Google/Microsoft (CRM-003B.4/B.5).
   minhasConexoes: "/perfil/conexoes",
   // Redirect URI fixo do OAuth (o backend valida; não leva o provedor).
@@ -47,7 +49,10 @@ export const ROUTES = {
   platformOrganizations: "/platform/organizations",
   platformOrganizationNew: "/platform/organizations/new",
   platformOrganization: (id: string) => `/platform/organizations/${id}`,
+  platformTenantServices: (orgId: string, tenantId: string) =>
+    `/platform/organizations/${orgId}/tenants/${tenantId}/services`,
   platformAudit: "/platform/audit",
   platformSessions: "/platform/support-sessions",
   platformN8n: "/platform/n8n-integrations",
+  platformAutomations: "/platform/automations",
 } as const;

@@ -113,7 +113,7 @@ export function ConversationsPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>Conversas</h1>
-        <p className={styles.subtitle}>WhatsApp e Instagram da empresa. Responda por aqui; o histórico fica no lead.</p>
+        <p className={styles.subtitle}>WhatsApp, Instagram e chat do site da empresa. Responda por aqui; o histórico fica no lead.</p>
       </header>
 
       <div className={styles.layout}>
@@ -192,9 +192,20 @@ export function ConversationsPage() {
                     onClick={() => navigate(ROUTES.conversaDetail(c.id))}
                     aria-current={c.id === id ? "true" : undefined}
                   >
-                    <span className={`${styles.channel} ${c.provider === "instagram" ? styles.channelIg : styles.channelWa}`}>
+                    <span
+                      className={`${styles.channel} ${
+                        c.provider === "instagram"
+                          ? styles.channelIg
+                          : c.provider === "webchat"
+                            ? styles.channelSite
+                            : styles.channelWa
+                      }`}
+                    >
                       {channelLabel(c.provider)}
                     </span>
+                    {c.provider === "webchat" && c.handling === "human" && c.handoffRequestedAt && (
+                      <span className={styles.handoff}>Pediu atendimento humano</span>
+                    )}
                     <span className={styles.itemTop}>
                       <span className={styles.itemTitle}>{c.title}</span>
                       <span className={styles.itemWhen}>{shortWhen(c.lastMessageAt)}</span>

@@ -1,7 +1,9 @@
 /** Conversas (WhatsApp e Instagram) e conexão do WhatsApp: tipos e regras de exibição (puro, sem
  * chamadas de API — roda também no `npm test`). */
 
-export type ChannelProvider = "whatsapp_evolution" | "instagram";
+export type ChannelProvider = "whatsapp_evolution" | "instagram" | "webchat";
+/** Chat do site: quem está atendendo (robô, pessoa) ou encerrada. */
+export type Handling = "bot" | "human" | "closed";
 export type WhatsappState = "creating" | "qr_pending" | "connected" | "disconnected" | "error";
 export type MessageStatus =
   | "received"
@@ -56,6 +58,8 @@ export interface ConversationSummary {
   lastDirection: "in" | "out" | null;
   unreadCount: number;
   lead: ConversationLead | null;
+  handling: Handling | null;
+  handoffRequestedAt: string | null;
 }
 
 export interface ConversationDetail {
@@ -67,6 +71,9 @@ export interface ConversationDetail {
   identityConfirmed: boolean;
   account: { username: string | null; phone: string | null; status: string };
   reply: { allowed: boolean; reason: string | null; until: string | null };
+  handling: Handling | null;
+  handoffRequestedAt: string | null;
+  handoffReason: string | null;
 }
 
 export interface ChatMessage {
@@ -124,8 +131,15 @@ export function shouldPollQr(connection: WhatsappConnection | null, hasQr: boole
 }
 
 export function channelLabel(provider: ChannelProvider): string {
+  if (provider === "webchat") return "Site";
   return provider === "instagram" ? "Instagram" : "WhatsApp";
 }
+
+export const HANDLING_LABELS: Record<Handling, string> = {
+  bot: "Robô atendendo",
+  human: "Equipe atendendo",
+  closed: "Encerrada",
+};
 
 /** Ícone curto + texto acessível do status de uma mensagem enviada. */
 export function messageStatusInfo(status: MessageStatus): { icon: string; label: string; tone: Tone } {

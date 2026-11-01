@@ -2,6 +2,7 @@ import { apiRequest } from "../repositories/api/ApiClient";
 import { isDemoMode } from "./factory";
 import type {
   ChannelProvider,
+  Handling,
   ChatMessage,
   ConversationDetail,
   ConversationFilter,
@@ -45,7 +46,12 @@ function toRef(v: unknown): Ref | null {
 }
 
 function toProvider(v: unknown): ChannelProvider {
+  if (v === "webchat") return "webchat";
   return v === "instagram" ? "instagram" : "whatsapp_evolution";
+}
+
+function toHandling(v: unknown): Handling | null {
+  return v === "bot" || v === "human" || v === "closed" ? v : null;
 }
 
 function toLead(v: unknown): ConversationLead | null {
@@ -72,6 +78,8 @@ function toSummary(d: Dto): ConversationSummary {
     lastDirection: direction === "in" || direction === "out" ? direction : null,
     unreadCount: typeof d.unread_count === "number" ? d.unread_count : 0,
     lead: toLead(d.lead),
+    handling: toHandling(d.handling),
+    handoffRequestedAt: str(d.handoff_requested_at),
   };
 }
 
@@ -161,6 +169,9 @@ export const conversationsService = {
         status: str(account.status) ?? "",
       },
       reply: { allowed: reply.allowed === true, reason: str(reply.reason), until: str(reply.until) },
+      handling: toHandling(d.handling),
+      handoffRequestedAt: str(d.handoff_requested_at),
+      handoffReason: str(d.handoff_reason),
     };
   },
 
@@ -197,6 +208,14 @@ export const conversationsService = {
 
   async markRead(id: string): Promise<void> {
     await apiRequest<void>(`${CONV}/${id}/read`, { method: "POST" });
+  },
+
+  /** Chat do site: a equipe assume, devolve ao robô ou encerra. */
+  async setHandling(id: string, handling: Handling): Promise<void> {
+    await apiRequest<Dto>(`${CONV}/${id}/handling`, {
+      method: "POST",
+      body: JSON.stringify({ handling }),
+    });
   },
 
   async linkLead(id: string, leadId: string): Promise<void> {

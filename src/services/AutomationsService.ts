@@ -6,14 +6,20 @@ import type { AutomationKey, AutomationRule, UpdateAutomationInput } from "../ty
 
 /**
  * Automações comerciais (CRM-003C) — consome `/api/v1/automations`. Nenhuma chamada daqui
- * envia mensagem: as regras criam tarefas internas ou avisam a equipe. Autorização: backend
- * (papel, feature `crm`, sessão de suporte).
+ * envia mensagem: as regras criam tarefas internas ou avisam a equipe. O cliente só LÊ; quem
+ * liga/desliga e ajusta prazos é a GSM, pela Plataforma (`/platform/tenants/{id}/automation-rules`).
  */
 const BASE = "/api/v1/automations";
+const platformBase = (tenantId: string) => `/api/v1/platform/tenants/${tenantId}/automation-rules`;
 
 export interface AutomationsApi {
   list(): Promise<AutomationRule[]>;
-  update(key: AutomationKey, input: UpdateAutomationInput): Promise<AutomationRule>;
+  listForTenant(tenantId: string): Promise<AutomationRule[]>;
+  updateForTenant(
+    tenantId: string,
+    key: AutomationKey,
+    input: UpdateAutomationInput,
+  ): Promise<AutomationRule>;
 }
 
 class AutomationsApiClient implements AutomationsApi {
@@ -21,12 +27,20 @@ class AutomationsApiClient implements AutomationsApi {
     return toAutomationRules(await apiRequest<Record<string, unknown>>(BASE));
   }
 
-  async update(key: AutomationKey, input: UpdateAutomationInput): Promise<AutomationRule> {
+  async listForTenant(tenantId: string): Promise<AutomationRule[]> {
+    return toAutomationRules(await apiRequest<Record<string, unknown>>(platformBase(tenantId)));
+  }
+
+  async updateForTenant(
+    tenantId: string,
+    key: AutomationKey,
+    input: UpdateAutomationInput,
+  ): Promise<AutomationRule> {
     const body: Record<string, unknown> = { version: input.version };
     if (input.enabled !== undefined) body.enabled = input.enabled;
     if (input.params) body.params = input.params;
     const saved = toAutomationRule(
-      await apiRequest<Record<string, unknown>>(`${BASE}/${key}`, {
+      await apiRequest<Record<string, unknown>>(`${platformBase(tenantId)}/${key}`, {
         method: "PUT",
         body: JSON.stringify(body),
       }),
@@ -45,7 +59,8 @@ function unavailable(): never {
 
 const demo: AutomationsApi = {
   list: async () => unavailable(),
-  update: async () => unavailable(),
+  listForTenant: async () => unavailable(),
+  updateForTenant: async () => unavailable(),
 };
 
 export const automationsService: AutomationsApi = selectRepository(

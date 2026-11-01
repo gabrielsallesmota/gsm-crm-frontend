@@ -22,7 +22,7 @@ vi.mock("../../src/services/ClientsService", () => ({
   },
 }));
 vi.mock("../../src/services/AutomationsService", () => ({
-  automationsService: { list: vi.fn(), update: vi.fn() },
+  automationsService: { list: vi.fn(), listForTenant: vi.fn(), updateForTenant: vi.fn() },
 }));
 
 import { ContractsSection } from "../../src/components/clients/ContractsSection";
