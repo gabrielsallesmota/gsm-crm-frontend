@@ -14,6 +14,7 @@ import { Badge } from "../common/Badge";
 import { Button } from "../common/Button";
 import { Modal } from "../common/Modal";
 import { EmptyState } from "../common/EmptyState";
+import { EntryActionsSheet } from "./EntryActionsSheet";
 import { EntryFormModal } from "./EntryFormModal";
 import { useFinanceEntries } from "../../hooks/useFinance";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -62,6 +63,7 @@ export function EntriesView({
   const [tag, setTag] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<FinEntry | null>(null);
+  const [selected, setSelected] = useState<FinEntry | null>(null);
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<FinEntry | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -105,13 +107,15 @@ export function EntriesView({
     };
   }
 
-  async function togglePaid(entry: FinEntry) {
+  async function togglePaid(entry: FinEntry, paidAt?: string) {
     try {
       if (entry.paidAt) await financeService.unpayEntry(entry.id);
+      else if (paidAt) await financeService.payEntry(entry.id, paidAt);
       else await financeService.payEntry(entry.id);
       changed();
     } catch (err) {
       toastError(err, "Não foi possível atualizar a baixa");
+      throw err;
     }
   }
 
@@ -218,12 +222,19 @@ export function EntriesView({
                 <th>PF/PJ</th>
                 <th>Situação</th>
                 <th className={styles.num}>Valor</th>
-                <th><span className="sr-only">Ações</span></th>
+                <th className={styles.actionsCol}><span className="sr-only">Ações</span></th>
               </tr>
             </thead>
             <tbody>
               {items.map((e) => (
-                <tr key={e.id}>
+                <tr
+                  key={e.id}
+                  className={styles.clickableRow}
+                  onClick={(ev) => {
+                    // Cliques nos botões da própria linha seguem o caminho deles.
+                    if (!(ev.target as HTMLElement).closest("button")) setSelected(e);
+                  }}
+                >
                   <td>
                     {fmtDate(e.entryDate)}
                     {e.dueDate && e.dueDate !== e.entryDate && (
@@ -231,7 +242,14 @@ export function EntriesView({
                     )}
                   </td>
                   <td>
-                    {e.description}
+                    <button
+                      type="button"
+                      className={styles.descButton}
+                      onClick={() => setSelected(e)}
+                      aria-haspopup="dialog"
+                    >
+                      {e.description}
+                    </button>
                     <div className={styles.listMeta}>
                       {e.accountId ? accountNames.get(e.accountId) : ""}
                       {e.installmentNo ? ` · ${e.installmentNo}/${e.installmentTotal}` : ""}
@@ -253,14 +271,14 @@ export function EntriesView({
                     </strong>
                     <div className={styles.listMeta}>{KIND_LABEL[e.kind]}</div>
                   </td>
-                  <td>
+                  <td className={styles.actionsCol}>
                     <div className={styles.rowActions}>
                       {e.invoiceRef ? (
                         <Button onClick={() => navigate("/financeiro?aba=cartoes")} aria-label={`Ver fatura de ${e.description}`}>
                           Ver fatura
                         </Button>
                       ) : (
-                        <Button onClick={() => void togglePaid(e)}>
+                        <Button onClick={() => void togglePaid(e).catch(() => undefined)}>
                           {e.paidAt ? "Estornar" : e.kind === "income" ? "Receber" : "Pagar"}
                         </Button>
                       )}
@@ -288,6 +306,30 @@ export function EntriesView({
           <span className={styles.muted}>Página {page} de {pages} · {data.total} lançamentos</span>
           <Button onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page >= pages}>Próxima</Button>
         </div>
+      )}
+
+      {selected && (
+        <EntryActionsSheet
+          description={selected.description}
+          meta={`${KIND_LABEL[selected.kind]} · ${profileNames.get(selected.profileId) ?? "—"} · ${STATUS_LABEL[selected.status]} · ${
+            selected.dueDate ? `vence ${fmtDate(selected.dueDate)}` : fmtDate(selected.entryDate)
+          }`}
+          kind={selected.kind}
+          amountCents={selected.amountCents}
+          paid={Boolean(selected.paidAt)}
+          onPay={selected.invoiceRef ? undefined : (paidAt) => togglePaid(selected, paidAt)}
+          onUnpay={selected.invoiceRef ? undefined : () => togglePaid(selected)}
+          onOpenInvoice={selected.invoiceRef ? () => navigate("/financeiro?aba=cartoes") : undefined}
+          onEdit={() => {
+            setEditing(selected);
+            setSelected(null);
+          }}
+          onDelete={() => {
+            setDeleting(selected);
+            setSelected(null);
+          }}
+          onClose={() => setSelected(null)}
+        />
       )}
 
       {editing && (

@@ -342,6 +342,87 @@
   flex: 1 1 200px;
 }
 
+/* Linha inteira tocável (abre as ações do lançamento). */
+.rowButton {
+  width: 100%;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  box-sizing: content-box;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowButton:hover {
+  background: var(--hover-bg);
+}
+
+.rowButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.rowChevron {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.clickableRow {
+  cursor: pointer;
+}
+
+.clickableRow:hover td {
+  background: var(--hover-bg);
+}
+
+.descButton {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.descButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sheetActions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sheetActions > button {
+  width: 100%;
+}
+
+.sheetPay {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheetPay button {
+  width: 100%;
+}
+
+/* No celular a coluna de botões sairia da tela: a linha tocada abre as ações. */
+@media (max-width: 760px) {
+  .actionsCol {
+    display: none;
+  }
+}
+
 .listTitle {
   display: block;
   overflow: hidden;

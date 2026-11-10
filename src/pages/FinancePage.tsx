@@ -167,6 +167,8 @@ export function FinancePage() {
                 showSplit={!profileId}
                 overview={overview.data ?? undefined}
                 onNewEntry={() => setCreating(true)}
+                onChanged={changed}
+                onOpenEntries={() => selectTab("lancamentos")}
               />
             )}
           </>

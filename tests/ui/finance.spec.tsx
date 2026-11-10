@@ -189,6 +189,19 @@ describe("Painel", () => {
     expect(screen.getByRole("table", { name: /por mês/ })).toBeTruthy();
   });
 
+  it("tocar numa pendência abre as ações e dá baixa com a data escolhida", async () => {
+    api.payEntry.mockResolvedValue(entry({ id: "u1", paidAt: "2031-03-06", status: "paid" }));
+    open();
+    const list = await screen.findByRole("list", { name: "Próximos vencimentos" });
+    fireEvent.click(within(list).getByRole("button", { name: /Servidor/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Servidor" });
+    fireEvent.change(within(dialog).getByLabelText("Data em que foi pago"), { target: { value: "2031-03-06" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Marcar como pago" }));
+    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("u1", "2031-03-06"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Servidor" })).toBeNull());
+    expect(api.dashboard.mock.calls.length).toBeGreaterThan(1); // painel recarregado
+  });
+
   it("mês sem lançamentos mostra o estado vazio com a ação de criar", async () => {
     api.dashboard.mockResolvedValue(
       dashboard({
@@ -285,6 +298,23 @@ describe("Lançamentos", () => {
     await openEntries();
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
     await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("e1"));
+  });
+
+  it("tocar na linha abre as ações: baixa, editar e excluir", async () => {
+    api.payEntry.mockResolvedValue(entry({ paidAt: "2031-03-02", status: "paid" }));
+    await openEntries();
+    fireEvent.click(screen.getByRole("button", { name: "Ferramentas" }));
+    let dialog = await screen.findByRole("dialog", { name: "Ferramentas" });
+    expect(within(dialog).getByRole("button", { name: "Editar" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Excluir" })).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText("Data em que foi pago"), { target: { value: "2031-03-02" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Marcar como pago" }));
+    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("e1", "2031-03-02"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ferramentas" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Ferramentas" }));
+    dialog = await screen.findByRole("dialog", { name: "Ferramentas" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    expect(await screen.findByRole("dialog", { name: "Excluir lançamento?" })).toBeTruthy();
   });
 
   it("exclusão de lançamento de série oferece 'só este' e 'este e os próximos'", async () => {

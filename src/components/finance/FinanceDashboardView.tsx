@@ -1,4 +1,5 @@
-import type { CardOverview, CategoryBreakdown, FinanceDashboard } from "../../types/finance";
+import { useState } from "react";
+import type { CardOverview, CategoryBreakdown, FinanceDashboard, UpcomingItem } from "../../types/finance";
 import type { FinanceOverview } from "../../types/financeReports";
 import { INVOICE_STATUS_LABEL, SCOPE_SHORT } from "../../types/finance";
 import {
@@ -13,7 +14,10 @@ import {
   seriesMax,
 } from "../../utils/finance";
 import { fmtDate } from "../../utils/renewal";
+import { useToast } from "../../hooks/useToast";
+import { financeService } from "../../services/FinanceService";
 import { Badge } from "../common/Badge";
+import { EntryActionsSheet } from "./EntryActionsSheet";
 import styles from "./Finance.module.css";
 
 /**
@@ -26,6 +30,8 @@ export function FinanceDashboardView({
   showSplit = true,
   overview,
   onNewEntry,
+  onChanged,
+  onOpenEntries,
 }: {
   data: FinanceDashboard;
   /** Perfis lado a lado e posições (saldos e dívida de cartão). */
@@ -35,6 +41,10 @@ export function FinanceDashboardView({
   /** Cartões ativos (fatura atual e limite), quando houver. */
   cards?: CardOverview[];
   onNewEntry: () => void;
+  /** Depois de dar baixa numa pendência: recarrega o painel. */
+  onChanged: () => void;
+  /** Abre a aba de lançamentos (editar/excluir ficam lá). */
+  onOpenEntries: () => void;
 }) {
   if (dashboardIsEmpty(data)) {
     return (
@@ -99,7 +109,7 @@ export function FinanceDashboardView({
 
       <div className={styles.grid2}>
         {showSplit && <ScopeSplit data={data} />}
-        <PendingPanel data={data} />
+        <PendingPanel data={data} onChanged={onChanged} onOpenEntries={onOpenEntries} />
       </div>
 
       <section className={styles.card} style={{ marginBottom: 14 }}>
@@ -233,7 +243,17 @@ function ScopeSplit({ data }: { data: FinanceDashboard }) {
   );
 }
 
-function PendingPanel({ data }: { data: FinanceDashboard }) {
+function PendingPanel({
+  data,
+  onChanged,
+  onOpenEntries,
+}: {
+  data: FinanceDashboard;
+  onChanged: () => void;
+  onOpenEntries: () => void;
+}) {
+  const { toast, toastError } = useToast();
+  const [selected, setSelected] = useState<UpcomingItem | null>(null);
   const p = data.pending;
   const boxes = [
     { label: "A pagar vencido", bucket: p.payableOverdue, bad: true },
@@ -241,6 +261,18 @@ function PendingPanel({ data }: { data: FinanceDashboard }) {
     { label: "A receber atrasado", bucket: p.receivableOverdue, bad: true },
     { label: "A receber em 7 dias", bucket: p.receivableSoon, bad: false },
   ];
+
+  async function pay(item: UpcomingItem, paidAt: string) {
+    try {
+      await financeService.payEntry(item.id, paidAt);
+      toast(item.kind === "income" ? "Marcado como recebido" : "Marcado como pago");
+      onChanged();
+    } catch (err) {
+      toastError(err, "Não foi possível dar baixa");
+      throw err;
+    }
+  }
+
   return (
     <section className={styles.card}>
       <h3 className={styles.cardTitle}>Pendências</h3>
@@ -260,33 +292,62 @@ function PendingPanel({ data }: { data: FinanceDashboard }) {
       {p.upcoming.length === 0 ? (
         <p className={styles.empty}>Nada pendente. Tudo em dia.</p>
       ) : (
-        <ul className={styles.list} aria-label="Próximos vencimentos">
-          {p.upcoming.map((u) => (
-            <li key={u.id} className={styles.listItem}>
-              <span className={styles.listMain}>
-                <span className={styles.listTitle}>{u.description}</span>
-                <span className={styles.listMeta}>
-                  {u.kind === "income" ? "Receber" : "Pagar"} · {SCOPE_SHORT[u.scope]} ·{" "}
-                  {fmtDate(u.dueDate)}
-                  {u.overdue && (
-                    <>
-                      {" "}
-                      <Badge
-                        label="Atrasado"
-                        color="var(--tone-red-text)"
-                        bg="var(--tone-red-bg)"
-                      />
-                    </>
-                  )}
-                </span>
-              </span>
-              <strong>{formatCents(u.amountCents)}</strong>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className={styles.kpiNote}>Toque num lançamento para marcar como pago ou recebido.</p>
+          <ul className={styles.list} aria-label="Próximos vencimentos">
+            {p.upcoming.map((u) => (
+              <li key={u.id}>
+                <button
+                  type="button"
+                  className={`${styles.listItem} ${styles.rowButton}`}
+                  onClick={() => setSelected(u)}
+                  aria-haspopup="dialog"
+                >
+                  <span className={styles.listMain}>
+                    <span className={styles.listTitle}>{u.description}</span>
+                    <span className={styles.listMeta}>
+                      {upcomingMeta(u)}
+                      {u.overdue && (
+                        <>
+                          {" "}
+                          <Badge
+                            label="Atrasado"
+                            color="var(--tone-red-text)"
+                            bg="var(--tone-red-bg)"
+                          />
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <strong>{formatCents(u.amountCents)}</strong>
+                  <span className={styles.rowChevron} aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {selected && (
+        <EntryActionsSheet
+          description={selected.description}
+          meta={`${upcomingMeta(selected)}${selected.overdue ? " · atrasado" : ""}`}
+          kind={selected.kind}
+          amountCents={selected.amountCents}
+          paid={false}
+          onPay={(paidAt) => pay(selected, paidAt)}
+          onOpenEntries={() => {
+            setSelected(null);
+            onOpenEntries();
+          }}
+          onClose={() => setSelected(null)}
+        />
       )}
     </section>
   );
+}
+
+function upcomingMeta(u: UpcomingItem): string {
+  return `${u.kind === "income" ? "Receber" : "Pagar"} · ${SCOPE_SHORT[u.scope]} · ${fmtDate(u.dueDate)}`;
 }
 
 function CategoryBars({ items, total }: { items: CategoryBreakdown[]; total: number }) {
