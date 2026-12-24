@@ -94,7 +94,7 @@ describe("cabeçalho", () => {
   it("nome do pipeline sempre visível (um pipeline = rótulo; vários = seletor)", async () => {
     render();
     await screen.findByText("Maria Souza");
-    expect(screen.getByRole("heading", { level: 1, name: /Pipeline/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Funil de vendas/ })).toBeTruthy();
     expect(screen.getByText("Comercial")).toBeTruthy();
     expect(screen.queryByLabelText("Pipeline")).toBeNull();
     cleanup();

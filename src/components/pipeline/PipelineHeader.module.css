@@ -159,3 +159,13 @@
     justify-content: flex-start;
   }
 }
+
+.more {
+  display: contents;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .more[data-open="false"] {
+    display: none;
+  }
+}

@@ -42,7 +42,7 @@
 }
 
 .cardSubtitle {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin-bottom: 16px;
 }
@@ -61,7 +61,7 @@
 }
 
 .barLabel {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -81,7 +81,11 @@
 }
 
 .barValue {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-align: right;
+}
+
+.card {
+  min-width: 0;
 }

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useId, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useLeads } from "../hooks/useLeads";
 import { useLead } from "../hooks/useLead";
 import { useLeadActions } from "../hooks/useLeadActions";
@@ -9,6 +9,7 @@ import { useTags } from "../hooks/useTags";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useAuth } from "../hooks/useAuth";
 import { can } from "../auth/permissions";
+import { useDuplicatePhone } from "../hooks/useDuplicatePhone";
 import { LeadRow } from "../components/leads/LeadRow";
 import { LeadDrawer } from "../components/leads/LeadDrawer";
 import { Badge } from "../components/common/Badge";
@@ -145,6 +146,8 @@ function LeadsTable({ taggedPassivo }: { taggedPassivo: boolean }) {
   const [tagId, setTagId] = useState("");
   const [period, setPeriod] = useState<Period>(EMPTY_PERIOD);
   const [page, setPage] = useState(1);
+  const [moreFilters, setMoreFilters] = useState(false);
+  const moreId = useId();
 
   const filter: LeadListFilter = {
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
@@ -180,6 +183,10 @@ function LeadsTable({ taggedPassivo }: { taggedPassivo: boolean }) {
   const selected = id ? (leads.find((l) => l.id === id) ?? routeLead ?? null) : null;
   const totalPages = data ? pageCount(data.total, PAGE_SIZE) : 1;
   const hasFilters = filterKey !== JSON.stringify({});
+  // Filtros escondidos em "Mais filtros" que estão ativos (busca e etapa ficam à vista).
+  const extraActive = [pipelineId, ownerFilter, origin, tagId, period.dateFrom || period.dateTo].filter(
+    Boolean,
+  ).length;
 
   function clearFilters() {
     setSearch("");
@@ -241,93 +248,114 @@ function LeadsTable({ taggedPassivo }: { taggedPassivo: boolean }) {
         </Button>
       </div>
 
-      <input
-        className={styles.search}
-        placeholder="Buscar por nome, empresa, telefone ou e-mail…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        aria-label="Buscar leads"
-      />
-
-      <div className={styles.filters}>
-        <select
-          className={styles.filter}
-          value={pipelineId}
-          onChange={(e) => {
-            setPipelineId(e.target.value);
-            setStageId("");
-          }}
-          aria-label="Pipeline"
-        >
-          <option value="">Todos os pipelines</option>
-          {pipelines?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+      <div className={styles.toolbar}>
+        <input
+          className={styles.search}
+          placeholder="Buscar por nome, empresa, telefone ou e-mail…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Buscar leads"
+        />
+        {/* Sem pipeline escolhido, a etapa continua filtrando: lista as etapas de todos eles. */}
         <select
           className={styles.filter}
           value={stageId}
           onChange={(e) => setStageId(e.target.value)}
-          disabled={!filterPipeline}
+          disabled={!pipelines?.length}
           aria-label="Etapa"
-          title={filterPipeline ? undefined : "Escolha um pipeline para filtrar por etapa"}
         >
           <option value="">Todas as etapas</option>
-          {filterPipeline?.stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
+          {filterPipeline || pipelines?.length === 1
+            ? (filterPipeline ?? pipelines?.[0])?.stages.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))
+            : pipelines?.map((p) => (
+                <optgroup key={p.id} label={p.name}>
+                  {p.stages.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
         </select>
-        {canFilterByOwner && (
-          <select
-            className={styles.filter}
-            value={ownerFilter}
-            onChange={(e) => setOwnerFilter(e.target.value)}
-            aria-label="Responsável"
-          >
-            <option value="">Todos os responsáveis</option>
-            <option value="__none__">Sem responsável</option>
-            {team?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <select
-          className={styles.filter}
-          value={origin}
-          onChange={(e) => setOrigin(e.target.value)}
-          aria-label="Origem"
+        <Button
+          aria-expanded={moreFilters}
+          aria-controls={moreId}
+          onClick={() => setMoreFilters((v) => !v)}
         >
-          <option value="">Todas as origens</option>
-          {ORIGIN_KEYS.map((k) => (
-            <option key={k} value={k}>
-              {ORIGIN[k].label}
-            </option>
-          ))}
-        </select>
-        {tags && tags.length > 0 && (
-          <select
-            className={styles.filter}
-            value={tagId}
-            onChange={(e) => setTagId(e.target.value)}
-            aria-label="Tag"
-          >
-            <option value="">Todas as tags</option>
-            {tags.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        )}
+          Mais filtros{extraActive > 0 ? ` (${extraActive})` : ""}
+        </Button>
         {hasFilters && <Button onClick={clearFilters}>Limpar filtros</Button>}
       </div>
-      <PeriodFilter value={period} onChange={setPeriod} />
+
+      <div id={moreId} className={styles.morePanel} hidden={!moreFilters}>
+        <div className={styles.filters}>
+          <select
+            className={styles.filter}
+            value={pipelineId}
+            onChange={(e) => {
+              setPipelineId(e.target.value);
+              setStageId("");
+            }}
+            aria-label="Pipeline"
+          >
+            <option value="">Todos os pipelines</option>
+            {pipelines?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          {canFilterByOwner && (
+            <select
+              className={styles.filter}
+              value={ownerFilter}
+              onChange={(e) => setOwnerFilter(e.target.value)}
+              aria-label="Responsável"
+            >
+              <option value="">Todos os responsáveis</option>
+              <option value="__none__">Sem responsável</option>
+              {team?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            className={styles.filter}
+            value={origin}
+            onChange={(e) => setOrigin(e.target.value)}
+            aria-label="Origem"
+          >
+            <option value="">Todas as origens</option>
+            {ORIGIN_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {ORIGIN[k].label}
+              </option>
+            ))}
+          </select>
+          {tags && tags.length > 0 && (
+            <select
+              className={styles.filter}
+              value={tagId}
+              onChange={(e) => setTagId(e.target.value)}
+              aria-label="Tag"
+            >
+              <option value="">Todas as tags</option>
+              {tags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <PeriodFilter value={period} onChange={setPeriod} />
+      </div>
 
       {error && (
         <EmptyState
@@ -356,11 +384,12 @@ function LeadsTable({ taggedPassivo }: { taggedPassivo: boolean }) {
 
       {!error && data && (data.total > 0 || hasFilters) && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Lead</th>
                 <th>Etapa</th>
+                <th>Próximo passo</th>
                 <th>Responsável</th>
                 <th>Origem</th>
                 <th>Valor</th>
@@ -437,6 +466,7 @@ function LeadsTable({ taggedPassivo }: { taggedPassivo: boolean }) {
           team={team ?? []}
           currentUserId={user?.id ?? ""}
           onClose={closeCreate}
+          onOpenExisting={() => setCreating(false)}
           onSubmit={handleCreate}
         />
       )}
@@ -463,6 +493,7 @@ function QuickCreateModal({
   team,
   currentUserId,
   onClose,
+  onOpenExisting,
   onSubmit,
 }: {
   pipelines: Pipeline[];
@@ -471,6 +502,8 @@ function QuickCreateModal({
   team: DirectoryMember[];
   currentUserId: string;
   onClose: () => void;
+  /** Abrindo o lead que já tem o telefone: fecha o cadastro sem mexer na URL. */
+  onOpenExisting: () => void;
   onSubmit: (form: QuickCreateForm) => Promise<void>;
 }) {
   const [form, setForm] = useState<QuickCreateForm>({
@@ -487,11 +520,14 @@ function QuickCreateModal({
   const [submitting, setSubmitting] = useState(false);
   // Erros só aparecem depois de tentar salvar ou sair do campo (Etapa 4).
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [more, setMore] = useState(false);
+  const moreId = useId();
+  const duplicate = useDuplicatePhone(phoneError(form.phone) ? "" : form.phone);
   const pipeline = pipelines.find((p) => p.id === form.pipelineId);
   const errors = {
     name: form.name.trim() ? null : "Informe o nome do lead.",
     email: emailError(form.email),
-    phone: phoneError(form.phone),
+    phone: phoneError(form.phone, { required: true }),
   };
   const touch = (field: string) => setTouched((t) => ({ ...t, [field]: true }));
   const show = (field: keyof typeof errors) => (touched[field] ? errors[field] : null);
@@ -500,6 +536,7 @@ function QuickCreateModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setTouched({ name: true, email: true, phone: true });
+    if (errors.email) setMore(true);
     if (errors.name || errors.email || errors.phone) return;
     setSubmitting(true);
     try {
@@ -537,7 +574,62 @@ function QuickCreateModal({
             </span>
           )}
         </label>
-        <div className={formStyles.row}>
+        <label className={formStyles.field}>
+          <span className={formStyles.label}>
+            Telefone / WhatsApp <span aria-hidden="true">*</span>
+          </span>
+          <input
+            className={formStyles.input}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            placeholder="(11) 91234-5678"
+            value={form.phone}
+            onChange={(e) => set({ phone: formatPhone(e.target.value) })}
+            onBlur={() => touch("phone")}
+            required
+            aria-invalid={Boolean(show("phone"))}
+            aria-describedby={show("phone") ? "lead-phone-error" : undefined}
+          />
+          {show("phone") && (
+            <span id="lead-phone-error" className={formStyles.error}>
+              {show("phone")}
+            </span>
+          )}
+        </label>
+        {duplicate && (
+          <span className={styles.duplicate} role="status">
+            Este telefone já está no lead{" "}
+            <Link to={ROUTES.leadDetail(duplicate.leadId)} onClick={onOpenExisting}>
+              {duplicate.name}
+            </Link>
+            .
+          </span>
+        )}
+        <label className={formStyles.field}>
+          <span className={formStyles.label}>Origem</span>
+          <select
+            className={formStyles.select}
+            value={form.origin}
+            onChange={(e) => set({ origin: e.target.value })}
+          >
+            {ORIGIN_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {ORIGIN[k].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={more}
+          aria-controls={moreId}
+          onClick={() => setMore((v) => !v)}
+        >
+          {more ? "Menos informações" : "Mais informações (opcional)"}
+        </Button>
+        <div id={moreId} className={formStyles.form} hidden={!more} style={more ? undefined : { display: "none" }}>
           <label className={formStyles.field}>
             <span className={formStyles.label}>Empresa</span>
             <input
@@ -548,103 +640,67 @@ function QuickCreateModal({
               maxLength={200}
             />
           </label>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>Telefone / WhatsApp</span>
-            <input
-              className={formStyles.input}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              placeholder="(11) 91234-5678"
-              value={form.phone}
-              onChange={(e) => set({ phone: formatPhone(e.target.value) })}
-              onBlur={() => touch("phone")}
-              aria-invalid={Boolean(show("phone"))}
-              aria-describedby={show("phone") ? "lead-phone-error" : undefined}
-            />
-            {show("phone") && (
-              <span id="lead-phone-error" className={formStyles.error}>
-                {show("phone")}
-              </span>
-            )}
-          </label>
-        </div>
-        <div className={formStyles.row}>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>E-mail</span>
-            <input
-              className={formStyles.input}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="nome@empresa.com"
-              value={form.email}
-              onChange={(e) => set({ email: e.target.value })}
-              onBlur={() => touch("email")}
-              aria-invalid={Boolean(show("email"))}
-              aria-describedby={show("email") ? "lead-email-error" : undefined}
-            />
-            {show("email") && (
-              <span id="lead-email-error" className={formStyles.error}>
-                {show("email")}
-              </span>
-            )}
-          </label>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>Valor</span>
-            <CurrencyInput
-              className={formStyles.input}
-              value={form.value}
-              onChange={(value) => set({ value })}
-            />
-          </label>
-        </div>
-        <div className={formStyles.row}>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>Pipeline</span>
-            <select
-              className={formStyles.select}
-              value={form.pipelineId}
-              onChange={(e) => set({ pipelineId: e.target.value, stageId: "" })}
-            >
-              {pipelines.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>Etapa inicial</span>
-            <select
-              className={formStyles.select}
-              value={form.stageId}
-              onChange={(e) => set({ stageId: e.target.value })}
-            >
-              <option value="">Primeira etapa em andamento</option>
-              {pipeline?.stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className={formStyles.row}>
-          <label className={formStyles.field}>
-            <span className={formStyles.label}>Origem</span>
-            <select
-              className={formStyles.select}
-              value={form.origin}
-              onChange={(e) => set({ origin: e.target.value })}
-            >
-              {ORIGIN_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {ORIGIN[k].label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={formStyles.row}>
+            <label className={formStyles.field}>
+              <span className={formStyles.label}>E-mail</span>
+              <input
+                className={formStyles.input}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="nome@empresa.com"
+                value={form.email}
+                onChange={(e) => set({ email: e.target.value })}
+                onBlur={() => touch("email")}
+                aria-invalid={Boolean(show("email"))}
+                aria-describedby={show("email") ? "lead-email-error" : undefined}
+              />
+              {show("email") && (
+                <span id="lead-email-error" className={formStyles.error}>
+                  {show("email")}
+                </span>
+              )}
+            </label>
+            <label className={formStyles.field}>
+              <span className={formStyles.label}>Valor</span>
+              <CurrencyInput
+                className={formStyles.input}
+                value={form.value}
+                onChange={(value) => set({ value })}
+              />
+            </label>
+          </div>
+          <div className={formStyles.row}>
+            <label className={formStyles.field}>
+              <span className={formStyles.label}>Pipeline</span>
+              <select
+                className={formStyles.select}
+                value={form.pipelineId}
+                onChange={(e) => set({ pipelineId: e.target.value, stageId: "" })}
+              >
+                {pipelines.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={formStyles.field}>
+              <span className={formStyles.label}>Etapa inicial</span>
+              <select
+                className={formStyles.select}
+                value={form.stageId}
+                onChange={(e) => set({ stageId: e.target.value })}
+              >
+                <option value="">Primeira etapa em andamento</option>
+                {pipeline?.stages.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {canAssign && (
             <label className={formStyles.field}>
               <span className={formStyles.label}>Responsável</span>

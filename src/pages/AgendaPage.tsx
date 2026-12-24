@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { hasFeature } from "../auth/features";
-import { SourceBadge } from "../components/connections/SourceBadge";
 import { useCalendar } from "../hooks/useCalendar";
 import { useCalendarActions } from "../hooks/useCalendarActions";
 import { useToast } from "../hooks/useToast";
@@ -13,6 +12,7 @@ import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import { EventFormModal } from "../components/calendar/EventFormModal";
 import { EventDetailsModal } from "../components/calendar/EventDetailsModal";
 import { MonthGrid, TimeGrid } from "../components/calendar/AgendaGrid";
+import { AgendaDayList } from "../components/calendar/AgendaDayList";
 import { agendaRange, groupEventsByLocalDay, type AgendaWindow } from "../utils/agenda";
 import { shiftAnchor, startOfDay, viewRange, viewTitle, type GridView } from "../utils/calendarGrid";
 import type { CalEvent, CalendarRange } from "../types/event";
@@ -37,12 +37,6 @@ function loadView(): View {
     return "month"; // sem storage (aba privada): usa o padrão
   }
 }
-
-const TYPE_LABEL: Record<string, { label: string; color: string }> = {
-  reuniao: { label: "Reunião", color: "var(--tone-purple)" },
-  retorno: { label: "Retorno", color: "var(--tone-blue)" },
-  visita: { label: "Visita", color: "var(--tone-green)" },
-};
 
 const WINDOWS: { value: AgendaWindow; label: string }[] = [
   { value: "next7", label: "Próximos 7 dias" },
@@ -118,6 +112,10 @@ export function AgendaPage() {
   const events = data ?? [];
   const listDays = groupEventsByLocalDay(events);
   const today = startOfDay(now);
+  const pickDay = (day: Date) => {
+    setAnchor(startOfDay(day));
+    setView("day");
+  };
 
   return (
     <div>
@@ -220,31 +218,41 @@ export function AgendaPage() {
       {loading && !data && !error && <SkeletonRows rows={4} label="Carregando a agenda" />}
 
       {grid && data && view === "month" && (
-        <MonthGrid
-          events={events}
-          days={grid.days}
-          today={today}
-          anchorMonth={anchor.getMonth()}
-          onOpen={setOpened}
-          onPickDay={(day) => {
-            setAnchor(day);
-            setView("day");
-          }}
-        />
+        <div className="gsm-only-wide">
+          <MonthGrid
+            events={events}
+            days={grid.days}
+            today={today}
+            anchorMonth={anchor.getMonth()}
+            onOpen={setOpened}
+            onPickDay={pickDay}
+          />
+        </div>
       )}
       {grid && data && (view === "week" || view === "day") && (
-        <TimeGrid
-          events={events}
-          days={grid.days}
-          today={today}
-          now={now}
-          onOpen={setOpened}
-          onPickDay={(day) => {
-            setAnchor(day);
-            setView("day");
-          }}
-          onCreateAt={(at) => setCreating({ at })}
-        />
+        <div className={view === "week" ? "gsm-only-wide" : undefined}>
+          <TimeGrid
+            events={events}
+            days={grid.days}
+            today={today}
+            now={now}
+            onOpen={setOpened}
+            onPickDay={pickDay}
+            onCreateAt={(at) => setCreating({ at })}
+          />
+        </div>
+      )}
+      {/* Tela estreita (V2): mês e semana viram lista por data. */}
+      {grid && data && view !== "day" && listDays.length > 0 && (
+        <div className="gsm-only-narrow">
+          <AgendaDayList
+            days={listDays}
+            onOpen={setOpened}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+            onPickDay={pickDay}
+          />
+        </div>
       )}
       {grid && data && events.length === 0 && (
         <p className={styles.gridHint}>Nenhum compromisso neste período. Toque em “Novo compromisso” para criar.</p>
@@ -267,59 +275,9 @@ export function AgendaPage() {
         />
       )}
 
-      {view === "list" &&
-        listDays.map((group) => (
-          <div key={group.key} className={styles.dayBlock}>
-            <div className={styles.dayHeader}>
-              <span className={styles.dayLabel}>{group.label}</span>
-              <span className={styles.dayDate}>{group.date}</span>
-            </div>
-            {group.events.map((event) => {
-              const type = TYPE_LABEL[event.type] ?? TYPE_LABEL.reuniao;
-              return (
-                <div key={event.id} className={styles.eventRow}>
-                  <span className={styles.eventTime}>
-                    {event.allDay
-                      ? "Dia todo"
-                      : new Date(event.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                  <div className={styles.eventInfo}>
-                    <div className={styles.eventTitle}>{event.title}</div>
-                    <div className={styles.eventLead}>
-                      {event.leadName ?? "Pessoal"}{" "}
-                      <SourceBadge source={event.source} url={event.externalUrl} readOnly={event.readOnly} />
-                    </div>
-                  </div>
-                  <span className={styles.eventType} style={{ color: type?.color }}>
-                    {type?.label}
-                  </span>
-                  {!event.readOnly && (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.deleteBtn}
-                        onClick={() => setEditing(event)}
-                        aria-label={`Editar compromisso: ${event.title}`}
-                        title="Editar"
-                      >
-                        ✎
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.deleteBtn}
-                        onClick={() => setDeleting(event)}
-                        aria-label={`Excluir compromisso: ${event.title}`}
-                        title="Excluir"
-                      >
-                        ✕
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ))}
+      {view === "list" && (
+        <AgendaDayList days={listDays} onOpen={setOpened} onEdit={setEditing} onDelete={setDeleting} />
+      )}
 
       {opened && (
         <EventDetailsModal

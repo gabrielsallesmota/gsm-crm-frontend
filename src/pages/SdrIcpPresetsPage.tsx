@@ -43,6 +43,7 @@ export function SdrIcpPresetsPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Presets de ICP</h1>
@@ -50,13 +51,14 @@ export function SdrIcpPresetsPage() {
             Templates reutilizáveis (ex.: Odontologia, Estética) — criar uma campanha a partir de
             um preset copia os valores; editar o preset depois não muda campanhas já criadas.
           </p>
+          <p className={styles.pageSubtitle}>
+            ICP é o perfil do cliente ideal: o tipo de empresa que vale a pena prospectar.
+          </p>
         </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
           + Novo preset
         </Button>
       </div>
-
-      <SdrSubNav />
 
       {error && <EmptyState title="Não foi possível carregar os presets" message={error.message} />}
 
@@ -69,7 +71,7 @@ export function SdrIcpPresetsPage() {
 
       {!error && presets && presets.length > 0 && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Nome</th>
@@ -81,10 +83,10 @@ export function SdrIcpPresetsPage() {
             <tbody>
               {presets.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.name}</td>
-                  <td>{p.niche}</td>
-                  <td>{p.searchTerms.join(", ") || "—"}</td>
-                  <td className={styles.chevron}>
+                  <td data-primary>{p.name}</td>
+                  <td data-label="Nicho">{p.niche}</td>
+                  <td data-label="Termos de busca">{p.searchTerms.join(", ") || "—"}</td>
+                  <td className={styles.chevron} data-actions>
                     <button
                       className={styles.smallRemoveBtn}
                       type="button"
@@ -182,9 +184,19 @@ function CreatePresetModal({
           <input className={styles.input} value={city} onChange={(e) => setCity(e.target.value)} />
         </label>
         <p className={styles.fieldLabel}>Termos de busca</p>
-        <SdrChipInput values={searchTerms} onChange={setSearchTerms} placeholder="Ex.: dentista" />
+        <SdrChipInput
+          label="Termo de busca"
+          values={searchTerms}
+          onChange={setSearchTerms}
+          placeholder="Ex.: dentista"
+        />
         <p className={styles.fieldLabel}>Ofertas GSM foco</p>
-        <SdrChipInput values={gsmOffers} onChange={setGsmOffers} placeholder="Ex.: Landing Page" />
+        <SdrChipInput
+          label="Oferta GSM"
+          values={gsmOffers}
+          onChange={setGsmOffers}
+          placeholder="Ex.: Landing Page"
+        />
         <div className={styles.modalActions}>
           <Button onClick={onClose}>Cancelar</Button>
           <Button

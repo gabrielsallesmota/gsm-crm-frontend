@@ -164,7 +164,7 @@ export function AiTextSettings() {
         </div>
       ))}
       <p className={form.hint}>
-        As chaves ficam criptografadas no servidor e nunca aparecem de novo na tela. O Manus não
+        A API key é a chave de acesso da sua conta nesse serviço de IA. As chaves ficam criptografadas no servidor e nunca aparecem de novo na tela. O Manus não
         tem geração automática — ele funciona só pelo "Copiar prompt".
       </p>
     </div>

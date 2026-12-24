@@ -75,7 +75,7 @@ export function OrganizationsPage() {
 
       {!error && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Organização</th>
@@ -97,17 +97,17 @@ export function OrganizationsPage() {
                     if (e.key === "Enter") navigate(ROUTES.platformOrganization(org.id));
                   }}
                 >
-                  <td>
+                  <td data-primary>
                     <div style={{ fontWeight: 600 }}>{org.name}</div>
                     <div className={styles.muted}>{org.slug}</div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <StatusPill status={org.status} internal={org.isPlatformInternal} />
                   </td>
-                  <td>{org.planName ?? <span className={styles.muted}>sem plano</span>}</td>
-                  <td>{org.activeUsers}</td>
-                  <td>{org.tenantsCount}</td>
-                  <td className={styles.muted}>{formatDateTime(org.createdAt)}</td>
+                  <td data-label="Plano">{org.planName ?? <span className={styles.muted}>sem plano</span>}</td>
+                  <td data-label="Usuários ativos">{org.activeUsers}</td>
+                  <td data-label="Tenants">{org.tenantsCount}</td>
+                  <td data-label="Criada em" className={styles.muted}>{formatDateTime(org.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

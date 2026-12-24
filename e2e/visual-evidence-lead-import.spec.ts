@@ -76,6 +76,7 @@ test("Painel do lead no celular, em edição e a timeline", async ({ page }, tes
   await shot(page, "drawer-edicao");
   await d.getByRole("button", { name: "Cancelar" }).click();
   await page.getByRole("dialog", { name: "Descartar alterações?" }).getByRole("button", { name: "Descartar" }).click();
+  await d.getByRole("tab", { name: /Histórico/ }).click();
   await d.getByRole("region", { name: "Atividades" }).scrollIntoViewIfNeeded();
   await d.getByLabel("Novo comentário").focus();
   await shot(page, "drawer-timeline");

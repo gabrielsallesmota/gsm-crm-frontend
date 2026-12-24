@@ -204,3 +204,13 @@
     transition: none;
   }
 }
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .actions :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

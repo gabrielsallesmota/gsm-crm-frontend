@@ -113,7 +113,7 @@ export function WhatsappContactPanel({
           </span>
         )}
       </div>
-      <dl className={styles.counts} style={{ margin: "10px 0" }}>
+      <div className={styles.counts} style={{ margin: "10px 0" }}>
         <div>Situação: {CHANNEL_STATUS_LABELS[contact.status]}</div>
         <div>
           Autorização:{" "}
@@ -124,7 +124,7 @@ export function WhatsappContactPanel({
               : "não concedida"}
         </div>
         <div>Número: {contact.verified ? "verificado" : "não verificado"}</div>
-      </dl>
+      </div>
       {resetsConsent && (
         <p className={`${styles.notice} ${styles.caution}`} role="alert">
           Ao trocar o telefone, a autorização e a verificação do número atual deixam de valer e você

@@ -57,7 +57,7 @@
 
 .kicker {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.2em;
   color: var(--accent-text);
   margin-bottom: 14px;
@@ -92,7 +92,7 @@
 
 .footer {
   position: relative;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--faint);
 }
 
@@ -105,4 +105,56 @@
 
 .footer a {
   color: inherit;
+}
+
+/* V2: painel na cor do trilho; no celular, faixa curta de marca e o formulário primeiro. */
+:global(:root[data-ui="v2"]) .panel {
+  background: var(--bg);
+  color: var(--text);
+  border-right: 0;
+}
+
+:global(:root[data-ui="v2"]) .glow {
+  display: none;
+}
+
+:global(:root[data-ui="v2"]) .logoSub {
+  color: var(--muted);
+}
+
+:global(:root[data-ui="v2"]) .formSide {
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  :global(:root[data-ui="v2"]) .panel {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 14px 16px;
+  }
+
+  /* Continua lido por leitor de tela (é o título da página). */
+  :global(:root[data-ui="v2"]) .pitch {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :global(:root[data-ui="v2"]) .formSide {
+    flex: 1;
+    align-items: flex-start;
+    padding: 24px 16px;
+  }
 }

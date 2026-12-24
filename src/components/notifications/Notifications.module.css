@@ -9,7 +9,7 @@
 }
 
 .group legend {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--heading);
   padding: 0 4px;
@@ -29,7 +29,7 @@
 }
 
 .lock {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--tone-amber-text);
 }
 
@@ -103,7 +103,7 @@
 .sectionList {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   margin: 12px 0;
 }
 
@@ -121,7 +121,7 @@
 
 .counts {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .toolbarRow {
@@ -145,5 +145,47 @@
 
   .previewText {
     max-width: 100%;
+  }
+}
+
+/* ---- V2: responsividade e toque ---------------------------------------- */
+:global(:root[data-ui="v2"]) .group {
+  min-width: 0;
+}
+
+:global(:root[data-ui="v2"]) .check span,
+:global(:root[data-ui="v2"]) .check {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .check {
+    align-items: center;
+    min-height: var(--tap);
+    flex-wrap: wrap;
+  }
+
+  :global(:root[data-ui="v2"]) .check > span {
+    flex: 1;
+  }
+
+  :global(:root[data-ui="v2"]) .check input {
+    margin-top: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .subnavLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .toolbarRow > * {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .sectionList {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

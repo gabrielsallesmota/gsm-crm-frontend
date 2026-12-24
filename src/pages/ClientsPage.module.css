@@ -45,7 +45,7 @@
 
 .table th {
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -118,13 +118,13 @@
 
 .modalHint {
   margin: 0 0 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .modalLabel {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin-bottom: 2px;
 }
@@ -214,4 +214,29 @@
 
 .nameBtn:hover {
   text-decoration: underline;
+}
+
+.header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .nameBtn {
+    min-height: var(--tap);
+    font-weight: 700;
+  }
+
+  :global(:root[data-ui="v2"]) .search {
+    max-width: none;
+  }
+
+  :global(:root[data-ui="v2"]) .select {
+    max-width: 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .modal {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
 }

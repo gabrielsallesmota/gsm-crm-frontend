@@ -122,7 +122,8 @@ describe("grade de semana e dia", () => {
 
   it("clicar no cabeçalho do dia abre aquele dia", () => {
     const { onPickDay } = setup([]);
-    fireEvent.click(screen.getByRole("columnheader", { name: /terça-feira, 13 de outubro/ }));
+    const head = screen.getByRole("columnheader", { name: /terça-feira, 13 de outubro/ });
+    fireEvent.click(within(head).getByRole("button"));
     expect(onPickDay.mock.calls[0]![0].getDate()).toBe(13);
   });
 

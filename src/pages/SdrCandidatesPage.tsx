@@ -170,6 +170,7 @@ export function SdrCandidatesPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Candidates</h1>
@@ -177,15 +178,17 @@ export function SdrCandidatesPage() {
             {data ? `${data.total} candidates` : "Carregando…"} — o Score é calculado sozinho
             quando o garimpo encontra a empresa. Filtre os A e B e aprove em lote.
           </p>
+          <p className={styles.pageSubtitle}>
+            Candidates são as empresas encontradas pelo garimpo que ainda aguardam sua análise.
+          </p>
         </div>
       </div>
-
-      <SdrSubNav />
 
       <div className={styles.filterRow}>
         <input
           className={styles.search}
           placeholder="Buscar por nome da empresa ou telefone…"
+          aria-label="Buscar candidates"
           value={search}
           onChange={(e) => filterChanged(setSearch)(e.target.value)}
         />
@@ -255,6 +258,7 @@ export function SdrCandidatesPage() {
         <select
           className={styles.select}
           value={status}
+          aria-label="Status"
           onChange={(e) => filterChanged(setStatus)(e.target.value as SdrCandidateStatus | "")}
         >
           <option value="">Todos os status</option>
@@ -280,6 +284,7 @@ export function SdrCandidatesPage() {
           <select
             className={styles.select}
             value={bulkReason}
+            aria-label="Motivo de descarte"
             onChange={(e) => setBulkReason(e.target.value)}
           >
             <option value="">Motivo de descarte…</option>
@@ -315,7 +320,7 @@ export function SdrCandidatesPage() {
 
       {!error && candidates.length > 0 && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th className={styles.checkboxCell}></th>
@@ -330,14 +335,19 @@ export function SdrCandidatesPage() {
             <tbody>
               {candidates.map((c) => (
                 <tr key={c.id} className={styles.row}>
-                  <td className={styles.checkboxCell} onClick={(e) => e.stopPropagation()}>
+                  <td
+                    className={styles.checkboxCell}
+                    data-label="Selecionar"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <input
                       type="checkbox"
                       checked={selected.has(c.id)}
+                      aria-label={`Selecionar ${c.companyName}`}
                       onChange={() => toggle(c.id)}
                     />
                   </td>
-                  <td onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
+                  <td data-primary onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
                     {c.companyName}
                     {(c.locality ?? c.city) && (
                       <div className={styles.pageSubtitle} style={{ margin: 0 }}>
@@ -345,7 +355,7 @@ export function SdrCandidatesPage() {
                       </div>
                     )}
                   </td>
-                  <td onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
+                  <td data-label="Score" onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
                     {c.scorePriority && c.scoreTotal !== null ? (
                       <Badge
                         label={`${c.scoreTotal} · ${c.scorePriority.toUpperCase()}`}
@@ -355,20 +365,20 @@ export function SdrCandidatesPage() {
                       <span className={styles.pageSubtitle}>—</span>
                     )}
                   </td>
-                  <td onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
-                    <span title={c.phoneRaw ?? "Sem telefone"} style={{ opacity: c.phoneRaw ? 1 : 0.25 }}>
+                  <td data-label="Contato" onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
+                    <span role="img" aria-label={c.phoneRaw ? "Com telefone" : "Sem telefone"} title={c.phoneRaw ?? "Sem telefone"} style={{ opacity: c.phoneRaw ? 1 : 0.25 }}>
                       📞
                     </span>{" "}
-                    <span title={c.domain ?? "Sem site"} style={{ opacity: c.domain ? 1 : 0.25 }}>
+                    <span role="img" aria-label={c.domain ? "Com site" : "Sem site"} title={c.domain ?? "Sem site"} style={{ opacity: c.domain ? 1 : 0.25 }}>
                       🌐
                     </span>
                   </td>
-                  <td onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
+                  <td data-label="Google" onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
                     {c.googleRating !== null
                       ? `${c.googleRating.toFixed(1)}★ (${c.googleReviewsCount ?? 0})`
                       : "—"}
                   </td>
-                  <td onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
+                  <td data-label="Status" onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}>
                     <Badge label={SDR_CANDIDATE_STATUS_LABEL[c.status]} {...STATUS_COLOR[c.status]} />
                     {(c.knownDuplicateProspectId ?? c.knownDuplicateClientId) && (
                       <span style={{ marginLeft: 6 }}>
@@ -377,7 +387,7 @@ export function SdrCandidatesPage() {
                     )}
                   </td>
                   <td
-                    className={styles.chevron}
+                    className={`${styles.chevron} gsm-only-wide`}
                     onClick={() => navigate(ROUTES.sdrCandidateDetail(c.id))}
                   >
                     ›

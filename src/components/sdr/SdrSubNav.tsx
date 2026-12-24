@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import { useScrollActiveTab } from "../../hooks/useScrollActiveTab";
 import { ROUTES } from "../../constants/routes";
 import styles from "../../pages/SdrPages.module.css";
 
@@ -15,8 +16,10 @@ export function SdrSubNav() {
     { to: ROUTES.sdrCobertura, label: "Cobertura" },
     { to: ROUTES.sdrProspectarHoje, label: "Prospectar hoje" },
   ];
+  const { pathname } = useLocation();
+  const ref = useScrollActiveTab<HTMLElement>(pathname);
   return (
-    <nav className={styles.subnav}>
+    <nav ref={ref} className={styles.subnav} aria-label="Seções do SDR">
       {items.map((item) => (
         <NavLink
           key={item.to}

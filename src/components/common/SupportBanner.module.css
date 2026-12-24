@@ -11,7 +11,7 @@
   background: #3a2a00;
   border-bottom: 2px solid #f5a524;
   color: #fff4dc;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
 }
 
 .write {
@@ -35,7 +35,7 @@
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 8px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 

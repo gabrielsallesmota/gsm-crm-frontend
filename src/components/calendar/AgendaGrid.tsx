@@ -9,20 +9,14 @@ import {
   startOfDay,
   timeLabel,
 } from "../../utils/calendarGrid";
-import { sourceLabel } from "../../utils/connections";
 import type { CalEvent } from "../../types/event";
 import { eventTone } from "./eventTone";
+import { eventLabel } from "./eventLabel";
 import styles from "./AgendaGrid.module.css";
 
 const HOUR_PX = 52;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const MAX_CHIPS = 3;
-
-function eventLabel(event: CalEvent): string {
-  const when = event.allDay ? "dia inteiro" : timeLabel(event.at);
-  const origin = event.source && event.source !== "crm" ? `, ${sourceLabel(event.source)}` : "";
-  return `${event.title}, ${when}${origin}`;
-}
 
 const DAY_LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -53,8 +47,10 @@ export function MonthGrid({
           </div>
         ))}
       </div>
-      <div className={styles.monthBody}>
-        {days.map((day) => {
+      <div className={styles.monthBody} role="rowgroup">
+        {Array.from({ length: Math.ceil(days.length / 7) }, (_, week) => (
+        <div key={week} className={styles.week} role="row">
+        {days.slice(week * 7, week * 7 + 7).map((day) => {
           const dayEvents = eventsOnDay(events, day);
           const shown = dayEvents.slice(0, MAX_CHIPS);
           const extra = dayEvents.length - shown.length;
@@ -103,6 +99,8 @@ export function MonthGrid({
             </div>
           );
         })}
+        </div>
+        ))}
       </div>
     </div>
   );
@@ -135,28 +133,28 @@ export function TimeGrid({
 
   return (
     <div className={`${styles.time} ${single ? styles.timeSingle : ""}`} role="grid" aria-label={single ? "Agenda do dia" : "Agenda da semana"}>
-      <div className={styles.timeHead} style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))` }}>
-        <div />
+      <div role="row" className={styles.timeHead} style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))` }}>
+        <div aria-hidden="true" />
         {days.map((d) => (
-          <button
-            key={d.toISOString()}
-            type="button"
-            role="columnheader"
-            className={`${styles.colHead} ${sameDay(d, today) ? styles.todayHead : ""}`}
-            onClick={() => onPickDay(d)}
-            aria-label={DAY_LONG.format(d)}
-          >
-            <span className={styles.colWeekday}>{WEEKDAY_SHORT[d.getDay()]}</span>
-            <span className={styles.colNumber}>{d.getDate()}</span>
-          </button>
+          <div key={d.toISOString()} role="columnheader" aria-label={DAY_LONG.format(d)} className={styles.colHeadCell}>
+            <button
+              type="button"
+              className={`${styles.colHead} ${sameDay(d, today) ? styles.todayHead : ""}`}
+              onClick={() => onPickDay(d)}
+              aria-label={DAY_LONG.format(d)}
+            >
+              <span className={styles.colWeekday}>{WEEKDAY_SHORT[d.getDay()]}</span>
+              <span className={styles.colNumber}>{d.getDate()}</span>
+            </button>
+          </div>
         ))}
       </div>
 
       {hasAllDay && (
-        <div className={styles.allDayRow} style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))` }}>
-          <div className={styles.allDayLabel}>dia todo</div>
+        <div role="row" className={styles.allDayRow} style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))` }}>
+          <div className={styles.allDayLabel} aria-hidden="true">dia todo</div>
           {allDay.map((list, i) => (
-            <div key={i} className={styles.allDayCell}>
+            <div key={i} role="gridcell" className={styles.allDayCell}>
               {list.map((e) => (
                 <button
                   key={e.id}
@@ -175,10 +173,11 @@ export function TimeGrid({
 
       <div className={styles.timeScroll} ref={scroller}>
         <div
+          role="row"
           className={styles.timeBody}
           style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0, 1fr))`, height: 24 * HOUR_PX }}
         >
-          <div className={styles.hours}>
+          <div className={styles.hours} aria-hidden="true">
             {HOURS.map((h) => (
               <div key={h} className={styles.hourLabel} style={{ height: HOUR_PX }}>
                 {h === 0 ? "" : `${String(h).padStart(2, "0")}:00`}

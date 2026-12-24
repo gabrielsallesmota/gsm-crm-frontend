@@ -67,13 +67,13 @@
 }
 
 .meta {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted-2);
   margin-top: 2px;
 }
 
 .priority {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
   border-radius: var(--radius-pill);
   color: var(--muted);
   padding: 6px 13px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -216,5 +216,67 @@
 
   .tabs {
     overflow-x: auto;
+  }
+}
+
+/* Ações: V1 mostra o ícone; V2 mostra o nome da ação por extenso. */
+.btnText {
+  display: none;
+}
+
+:global(:root[data-ui="v2"]) .glyph {
+  display: none;
+}
+
+:global(:root[data-ui="v2"]) .btnText {
+  display: inline;
+}
+
+:global(:root[data-ui="v2"]) .deleteBtn {
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-dim);
+  border: 1px solid var(--border-strong);
+}
+
+:global(:root[data-ui="v2"]) .deleteBtn:hover {
+  color: var(--danger);
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .deleteBtn {
+    min-height: var(--tap);
+  }
+}
+
+:global(:root[data-ui="v2"]) .tabActive {
+  color: var(--on-accent);
+}
+
+.title,
+.meta {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  :global(:root[data-ui="v2"]) .tabs {
+    flex-wrap: nowrap;
+  }
+
+  .tab {
+    flex: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :global(:root[data-ui="v2"]) .tabs {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  :global(:root[data-ui="v2"]) .select {
+    max-width: 100%;
   }
 }

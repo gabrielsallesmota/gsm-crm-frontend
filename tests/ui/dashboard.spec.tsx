@@ -1,10 +1,16 @@
 // Dashboard (revisão): fila de atenção, variação contra o período anterior, aviso de valor ausente,
 // valor por etapa no funil e ranking por responsável. Serviços substituídos: nada chama rede.
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/services/DashboardService", () => ({
   dashboardService: { getMetrics: vi.fn() },
+}));
+vi.mock("../../src/services/TasksService", () => ({
+  tasksService: { list: vi.fn(), update: vi.fn() },
+}));
+vi.mock("../../src/services/CalendarService", () => ({
+  calendarService: { listEvents: vi.fn() },
 }));
 vi.mock("../../src/services/PipelinesService", () => ({ pipelinesService: { list: vi.fn() } }));
 vi.mock("../../src/services/UsersService", () => ({ usersService: { directory: vi.fn() } }));
@@ -14,11 +20,13 @@ vi.mock("../../src/components/onboarding/OnboardingChecklist", () => ({
 
 import { DashboardPage } from "../../src/pages/DashboardPage";
 import { dashboardService } from "../../src/services/DashboardService";
+import { calendarService } from "../../src/services/CalendarService";
+import { tasksService } from "../../src/services/TasksService";
 import { pipelinesService } from "../../src/services/PipelinesService";
 import { usersService } from "../../src/services/UsersService";
 import { NO_ATTENTION, type DashboardMetrics } from "../../src/types/dashboard";
 import { invalidateShared } from "../../src/utils/requestCache";
-import { ADMIN, VENDEDOR, renderApp } from "./support/harness";
+import { ADMIN, VENDEDOR, makeTask, page, renderApp } from "./support/harness";
 
 const metrics = vi.mocked(dashboardService.getMetrics);
 afterEach(cleanup);
@@ -76,6 +84,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   invalidateShared("pipelines:t1");
   invalidateShared("team-directory:t1");
+  vi.mocked(tasksService.list).mockResolvedValue(page([]));
+  vi.mocked(calendarService.listEvents).mockResolvedValue([]);
   vi.mocked(pipelinesService.list).mockResolvedValue([]);
   vi.mocked(usersService.directory).mockResolvedValue([
     { id: "u-admin", name: "Ana Admin", role: "admin" },
@@ -223,5 +233,44 @@ describe("Dashboard — funil com valor e ranking por responsável", () => {
     open(VENDEDOR);
     await screen.findByText("Total de leads");
     expect(screen.queryByRole("region", { name: "Por responsável" })).toBeNull();
+  });
+});
+
+describe("Início — para fazer agora", () => {
+  const overdue = makeTask({ id: "t-late", title: "Ligar de volta", dueAt: "2020-01-01T12:00:00Z" });
+
+  beforeEach(() => {
+    metrics.mockResolvedValue(data());
+    vi.mocked(tasksService.list).mockImplementation(async (q) =>
+      page(q.scope === "overdue" ? [overdue] : []),
+    );
+  });
+
+  it("mostra atrasadas e compromissos de hoje; concluir oferece Desfazer", async () => {
+    vi.mocked(calendarService.listEvents).mockResolvedValue([
+      { id: "e1", leadId: null, leadName: null, title: "Visita à obra", type: "visita", at: new Date().toISOString(), time: "" },
+    ]);
+    vi.mocked(tasksService.update).mockResolvedValue({ ...overdue, done: true });
+    open();
+    const panel = await screen.findByRole("region", { name: "Para fazer agora" });
+    expect(await within(panel).findByText("Ligar de volta")).toBeTruthy();
+    expect(within(panel).getByText("Atrasada")).toBeTruthy();
+    expect(within(panel).getByText("Visita à obra")).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Concluir tarefa: Ligar de volta" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(tasksService.update).toHaveBeenLastCalledWith("t-late", { done: false }));
+    expect(tasksService.update).toHaveBeenCalledWith("t-late", { done: true });
+  });
+
+  it("vendedor consulta só as próprias; sem a funcionalidade CRM o bloco não existe", async () => {
+    open(VENDEDOR);
+    await screen.findByText("Ligar de volta");
+    expect(tasksService.list).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "overdue", assigneeUserId: "u-vend" }),
+    );
+    cleanup();
+    open({ ...ADMIN, features: { crm: false, dashboard: true } });
+    await screen.findByText("Total de leads");
+    expect(screen.queryByRole("region", { name: "Para fazer agora" })).toBeNull();
   });
 });

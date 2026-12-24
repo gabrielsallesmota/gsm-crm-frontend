@@ -184,6 +184,7 @@ export function SdrCampaignFormPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>{isEditing ? "Editar campanha" : "Nova campanha"}</h1>
@@ -191,10 +192,11 @@ export function SdrCampaignFormPage() {
             Define o que buscar (nicho, termos, localidades) — sem executar busca real ainda
             nesta etapa.
           </p>
+          <p className={styles.pageSubtitle}>
+            “Provider” é o serviço externo que faz a busca (ex.: Google Places).
+          </p>
         </div>
       </div>
-
-      <SdrSubNav />
 
       {isEditing && id && (
         <div className={styles.card}>
@@ -239,6 +241,7 @@ export function SdrCampaignFormPage() {
               <select
                 className={styles.select}
                 value={fromPresetId}
+                aria-label="Preset"
                 onChange={(e) => applyPreset(e.target.value)}
               >
                 <option value="">Nenhum — preencher do zero</option>
@@ -333,24 +336,28 @@ export function SdrCampaignFormPage() {
                 <input
                   className={styles.input}
                   placeholder="País"
+                  aria-label={`País da localidade ${i + 1}`}
                   value={loc.country ?? ""}
                   onChange={(e) => updateLocation(i, { country: e.target.value })}
                 />
                 <input
                   className={styles.input}
                   placeholder="Estado"
+                  aria-label={`Estado da localidade ${i + 1}`}
                   value={loc.state ?? ""}
                   onChange={(e) => updateLocation(i, { state: e.target.value })}
                 />
                 <input
                   className={styles.input}
                   placeholder="Cidade"
+                  aria-label={`Cidade da localidade ${i + 1}`}
                   value={loc.city ?? ""}
                   onChange={(e) => updateLocation(i, { city: e.target.value })}
                 />
                 <input
                   className={styles.input}
                   placeholder="Bairro/região"
+                  aria-label={`Bairro ou região da localidade ${i + 1}`}
                   value={loc.locality ?? ""}
                   onChange={(e) => updateLocation(i, { locality: e.target.value })}
                 />
@@ -378,6 +385,7 @@ export function SdrCampaignFormPage() {
               </p>
             )}
             <SdrChipInput
+              label="Termo de busca"
               values={searchTerms}
               onChange={setSearchTerms}
               placeholder="Ex.: dentista"
@@ -389,6 +397,7 @@ export function SdrCampaignFormPage() {
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>Ofertas GSM foco</h2>
             <SdrChipInput
+              label="Oferta GSM"
               values={gsmOffers}
               onChange={setGsmOffers}
               placeholder="Ex.: Landing Page"
@@ -406,6 +415,7 @@ export function SdrCampaignFormPage() {
                 <select
                   className={styles.select}
                   value={c.kind}
+                  aria-label={`Tipo do critério ${i + 1}`}
                   onChange={(e) => updateCriterion(i, { kind: e.target.value as SdrCriterionKind })}
                 >
                   <option value="eliminatory">Eliminatório</option>
@@ -414,12 +424,14 @@ export function SdrCampaignFormPage() {
                 <input
                   className={styles.input}
                   placeholder="Chave (ex.: min_google_rating)"
+                  aria-label={`Chave do critério ${i + 1}`}
                   value={c.key}
                   onChange={(e) => updateCriterion(i, { key: e.target.value })}
                 />
                 <input
                   className={styles.input}
                   placeholder="Valor (ex.: 4.0)"
+                  aria-label={`Valor do critério ${i + 1}`}
                   value={c.value}
                   onChange={(e) => updateCriterion(i, { value: e.target.value })}
                 />
@@ -427,6 +439,7 @@ export function SdrCampaignFormPage() {
                   className={styles.input}
                   type="number"
                   placeholder="Peso"
+                  aria-label={`Peso do critério ${i + 1}`}
                   value={c.weight ?? ""}
                   disabled={c.kind === "eliminatory"}
                   onChange={(e) =>

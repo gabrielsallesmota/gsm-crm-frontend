@@ -1,3 +1,4 @@
+import { readableTextColor } from "../../utils/colors";
 import { initials } from "../../utils/initials";
 import styles from "./Avatar.module.css";
 
@@ -15,7 +16,7 @@ export function Avatar({
   return (
     <span
       className={styles.avatar}
-      style={{ background: bg, color, width: size, height: size, fontSize: size * 0.4 }}
+      style={{ background: bg, color: color ? readableTextColor(color) : color, width: size, height: size, fontSize: Math.max(11, size * 0.4) }}
     >
       {initials(name)}
     </span>

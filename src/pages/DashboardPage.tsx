@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useDashboard } from "../hooks/useDashboard";
 import { KpiCard } from "../components/kpi/KpiCard";
 import { WeekBarChart } from "../components/charts/WeekBarChart";
@@ -19,6 +19,8 @@ const ProspectDashboardSection = lazy(() =>
 );
 import { AttentionPanel } from "../components/dashboard/AttentionPanel";
 import { OwnerRanking } from "../components/dashboard/OwnerRanking";
+import { TodayPanel } from "../components/dashboard/TodayPanel";
+import { hasFeature } from "../auth/features";
 import { useTeamDirectory } from "../hooks/useTeamDirectory";
 import type { DashboardMetrics } from "../types/dashboard";
 import { shortCurrency } from "../utils/currency";
@@ -85,10 +87,16 @@ export function DashboardPage() {
   const [period, setPeriod] = useState<Period>(EMPTY_PERIOD);
   const showPassivo = !isSuperAdmin || sourceFilter !== "ativo";
   const showAtivo = isSuperAdmin && sourceFilter !== "passivo";
-  usePageTitle("Dashboard");
+  const [tasksVersion, setTasksVersion] = useState(0);
+  usePageTitle("Início");
 
   return (
     <div>
+      <h1 className={styles.pageTitle}>Início</h1>
+      <p className={styles.pageSubtitle}>O que pede você hoje e como está o funil</p>
+      {user && hasFeature(user, "crm") && (
+        <TodayPanel onTasksChanged={() => setTasksVersion((v) => v + 1)} />
+      )}
       <OnboardingChecklist />
       {isSuperAdmin && (
         <div className={styles.sourceFilter}>
@@ -115,6 +123,7 @@ export function DashboardPage() {
       {showPassivo && (
         <LeadsDashboardSection
           taggedPassivo={isSuperAdmin}
+          tasksVersion={tasksVersion}
           period={period}
           onClearPeriod={() => setPeriod(EMPTY_PERIOD)}
         />
@@ -160,10 +169,12 @@ const KPI_DEFINITIONS = {
 
 function LeadsDashboardSection({
   taggedPassivo,
+  tasksVersion,
   period,
   onClearPeriod,
 }: {
   taggedPassivo: boolean;
+  tasksVersion: number;
   period: Period;
   onClearPeriod: () => void;
 }) {
@@ -173,6 +184,11 @@ function LeadsDashboardSection({
   const { data: team } = useTeamDirectory();
   const [pipelineId, setPipelineId] = useState("");
   const { data, loading, error, reload } = useDashboard(period, pipelineId || undefined);
+  // Concluir uma tarefa em "Para fazer agora" atualiza a fila de atenção.
+  useEffect(() => {
+    if (tasksVersion > 0) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reload` muda a cada render
+  }, [tasksVersion]);
   const scopeHint = ownOnly ? "seus leads" : "toda a equipe";
   const periodActive = JSON.stringify(period) !== JSON.stringify(EMPTY_PERIOD);
   // Etapa 4: sem nenhum lead, 11 zeros não dizem nada — mostramos o que
@@ -194,9 +210,9 @@ function LeadsDashboardSection({
     <div>
       <div className={styles.header}>
         <div>
-          <h1 className={styles.pageTitle}>
-            {taggedPassivo && <Badge {...PASSIVO_BADGE} />} Dashboard
-          </h1>
+          <h2 className={styles.sectionTitle}>
+            {taggedPassivo && <Badge {...PASSIVO_BADGE} />} Indicadores
+          </h2>
           <p className={styles.pageSubtitle}>
             Visão geral do funil · {scopeHint}
             {empty ? "" : " · toque no ? de cada indicador para ver como é calculado"}

@@ -24,6 +24,23 @@ export interface LastCommentPreview {
   createdAt: string;
 }
 
+export type CadenceChannel = "whatsapp" | "ligacao" | "email" | "instagram" | "outro";
+
+/** Próximo passo pendente da cadência do lead (`next_cadence_step` de `GET /leads`). */
+export interface NextCadenceStep {
+  day: number;
+  channel: CadenceChannel | string;
+  /** Data de calendário `AAAA-MM-DD`. */
+  dueDate: string;
+  objective: string | null;
+}
+
+/** `GET /leads/duplicate-phone` — só devolve lead que quem pergunta pode abrir. */
+export interface DuplicatePhone {
+  leadId: string | null;
+  name: string | null;
+}
+
 export interface Lead {
   id: string;
   tenantId: string;
@@ -52,6 +69,7 @@ export interface Lead {
   origin: string;
   tags: string[];
   lastComment?: LastCommentPreview | null;
+  nextCadenceStep?: NextCadenceStep | null;
   createdAt: string;
   updatedAt: string;
   /** Última movimentação de etapa (`last_interaction_at`); `null` se nunca moveu. */

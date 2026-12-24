@@ -8,12 +8,18 @@ export interface ToastItem {
   id: number;
   message: string;
   variant: ToastVariant;
+  action?: ToastAction | undefined;
+}
+
+export interface ToastAction {
+  label: string;
+  run: () => void;
 }
 
 export interface ToastContextValue {
   toasts: ToastItem[];
   /** Sem `variant` = sucesso (o uso histórico de `toast()` era confirmação). */
-  toast: (message: string, variant?: ToastVariant) => void;
+  toast: (message: string, variant?: ToastVariant, action?: ToastAction) => void;
   /** Erro de uma ação assíncrona: traduz o status HTTP (401/403/404/409/
    * 422/429/5xx/rede) para uma mensagem de usuário — ver `describeError`. */
   toastError: (err: unknown, fallback: string) => void;

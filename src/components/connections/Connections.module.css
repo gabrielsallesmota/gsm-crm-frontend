@@ -61,7 +61,7 @@
   display: inline-block;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   border: 1px solid var(--border);
 }
@@ -81,7 +81,7 @@
 .facts {
   margin: 10px 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 6px 16px;
   font-size: 13px;
 }
@@ -105,7 +105,7 @@
 }
 
 .toggles legend {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 4px;
@@ -205,4 +205,30 @@
 
 .steps li + li {
   margin-top: 4px;
+}
+
+/* ---- V2: responsividade e toque ---------------------------------------- */
+:global(:root[data-ui="v2"]) .section,
+:global(:root[data-ui="v2"]) .card,
+:global(:root[data-ui="v2"]) .toggles {
+  min-width: 0;
+}
+
+:global(:root[data-ui="v2"]) .facts,
+:global(:root[data-ui="v2"]) .alert {
+  overflow-wrap: anywhere;
+}
+
+:global(:root[data-ui="v2"]) .check {
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .check {
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .appleForm {
+    max-width: 100%;
+  }
 }

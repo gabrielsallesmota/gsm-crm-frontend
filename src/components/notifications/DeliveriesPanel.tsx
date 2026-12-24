@@ -124,7 +124,7 @@ export function DeliveriesPanel({
         />
       ) : (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <caption className="sr-only">Histórico de notificações</caption>
             <thead>
               <tr>
@@ -138,24 +138,24 @@ export function DeliveriesPanel({
             <tbody>
               {data.items.map((d) => (
                 <tr key={d.id}>
-                  <td>{formatInZone(d.scheduledFor, timezone)}</td>
+                  <td data-primary>{formatInZone(d.scheduledFor, timezone)}</td>
                   {showRecipient && (
-                    <td>{recipientNames?.[d.recipientUserId] ?? "Outro membro"}</td>
+                    <td data-label="Destinatário">{recipientNames?.[d.recipientUserId] ?? "Outro membro"}</td>
                   )}
-                  <td>
+                  <td data-label="Tipo">
                     {DELIVERY_KIND_LABELS[d.kind]}
                     {d.itemCount != null && (
                       <div className={styles.muted}>{d.itemCount} lead(s)</div>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Situação">
                     <span
                       className={`${styles.pill} ${d.status === "sent" ? styles.ok : d.status === "failed" ? styles.bad : styles.neutral}`}
                     >
                       {deliveryStageLabel(d)}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Motivo">
                     {d.statusReason
                       ? (DELIVERY_REASON_LABELS[d.statusReason] ?? d.statusReason)
                       : "—"}

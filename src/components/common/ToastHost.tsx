@@ -30,6 +30,18 @@ export function ToastHost() {
         </span>
         <span className={styles.srOnly}>{LABEL[t.variant]}: </span>
         <span className={styles.message}>{t.message}</span>
+        {t.action && (
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              dismiss(t.id);
+              t.action?.run();
+            }}
+          >
+            {t.action.label}
+          </button>
+        )}
         <button
           type="button"
           className={styles.close}

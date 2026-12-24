@@ -60,7 +60,7 @@
 
 .pipelineGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -396,7 +396,7 @@
 
 .originList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -537,4 +537,64 @@
 .routingNoPhone {
   color: var(--danger);
   font-size: var(--fs-xs);
+}
+
+/* ---- V2: responsividade e toque ---------------------------------------- */
+:global(:root[data-ui="v2"]) .content,
+:global(:root[data-ui="v2"]) .card,
+:global(:root[data-ui="v2"]) .pipelineCard,
+:global(:root[data-ui="v2"]) .routingMembers {
+  min-width: 0;
+}
+
+:global(:root[data-ui="v2"]) .pipelineName,
+:global(:root[data-ui="v2"]) .originItem,
+:global(:root[data-ui="v2"]) .routingHead,
+:global(:root[data-ui="v2"]) .cardDesc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:global(:root[data-ui="v2"]) .pipelineHeader {
+  flex-wrap: wrap;
+}
+
+:global(:root[data-ui="v2"]) .pipelineName {
+  min-width: 90px;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .stageChip {
+    min-height: var(--tap);
+    padding: 3px 14px;
+  }
+
+  :global(:root[data-ui="v2"]) .navItem,
+  :global(:root[data-ui="v2"]) .rowBtn,
+  :global(:root[data-ui="v2"]) .setDefaultBtn,
+  :global(:root[data-ui="v2"]) .routingMember {
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .stageFlagLabel {
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .editIconBtn,
+  :global(:root[data-ui="v2"]) .tagDeleteBtn {
+    min-width: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .linkCard {
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .pipelineEditForm > *,
+  :global(:root[data-ui="v2"]) .stageEditForm > * {
+    max-width: 100%;
+  }
+}
+
+:global(:root[data-ui="v2"]) .tagDeleteBtn {
+  min-width: 24px;
 }

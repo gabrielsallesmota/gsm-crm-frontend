@@ -39,6 +39,7 @@ import type { AutomationKey } from "../types/automations";
 import { ReasonDialog } from "./ReasonDialog";
 import tabs from "../components/integrations/Integrations.module.css";
 import styles from "./Platform.module.css";
+import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
 
 /**
  * Plataforma GSM → Organizações → [Empresa] → Contratos e serviços. Tudo o que o cliente NÃO
@@ -83,6 +84,7 @@ export function TenantServicesPage() {
   const { id, tenantId } = useParams();
   const org = useOrganization(id);
   const [tab, setTab] = useState<Tab>("contracts");
+  const tabsRef = useScrollActiveTab<HTMLDivElement>(tab);
   const instances = useAsyncResource(
     () =>
       tenantId ? automationPlatformService.listTenantInstances(tenantId) : Promise.resolve([]),
@@ -113,7 +115,7 @@ export function TenantServicesPage() {
           ligar em Módulos contratados.
         </p>
       )}
-      <div className={tabs.tabs} role="tablist">
+      <div ref={tabsRef} className={tabs.tabs} role="tablist">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -1173,7 +1175,7 @@ function Versions({
     <>
       <h3 className={styles.subTitle}>Versões</h3>
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <thead>
             <tr>
               <th>Versão</th>
@@ -1191,12 +1193,12 @@ function Versions({
               .sort((a, b) => b.version - a.version)
               .map((v) => (
                 <tr key={v.id}>
-                  <td>v{v.version}</td>
-                  <td>{AGENT_STATUS_LABELS[v.status]}</td>
-                  <td>{v.model || "—"}</td>
-                  <td>{formatDateTime(v.published_at ?? v.updated_at)}</td>
-                  <td>{v.note ?? "—"}</td>
-                  <td>
+                  <td data-primary>v{v.version}</td>
+                  <td data-label="Situação">{AGENT_STATUS_LABELS[v.status]}</td>
+                  <td data-label="Modelo">{v.model || "—"}</td>
+                  <td data-label="Atualizada">{formatDateTime(v.published_at ?? v.updated_at)}</td>
+                  <td data-label="Nota">{v.note ?? "—"}</td>
+                  <td data-actions>
                     <div className={styles.actions}>
                       <Button onClick={() => void show(v)}>Ver prompt</Button>
                       {v.status === "draft" && (
@@ -1547,7 +1549,7 @@ function HistoryTab({ tenantId }: { tenantId: string }) {
     return <p className={styles.muted}>Nada registrado ainda.</p>;
   return (
     <div className={styles.tableWrap}>
-      <table className={styles.table}>
+      <table className={`${styles.table} gsm-cards`}>
         <thead>
           <tr>
             <th>Quando</th>
@@ -1558,9 +1560,9 @@ function HistoryTab({ tenantId }: { tenantId: string }) {
         <tbody>
           {history.data.map((h, i) => (
             <tr key={`${h.at}-${i}`}>
-              <td>{formatDateTime(h.at)}</td>
-              <td>{HISTORY_LABELS[h.action] ?? h.action}</td>
-              <td>
+              <td data-label="Quando">{formatDateTime(h.at)}</td>
+              <td data-primary>{HISTORY_LABELS[h.action] ?? h.action}</td>
+              <td data-label="Detalhe">
                 <code className={styles.code}>{JSON.stringify(h.metadata)}</code>
               </td>
             </tr>

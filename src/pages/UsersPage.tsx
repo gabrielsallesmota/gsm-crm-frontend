@@ -200,7 +200,7 @@ export function UsersPage() {
                     </div>
                   )}
                   {canManageNiches && !suspended && availability.data && (
-                    <label className={styles.email} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <label className={`${styles.email} ${styles.availability}`}>
                       <input
                         type="checkbox"
                         checked={!unavailable.has(member.id)}

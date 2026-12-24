@@ -3,6 +3,7 @@ import type {
   CreateLeadInput,
   CreateLeadMessageTemplateInput,
   DedupeStrategy,
+  DuplicatePhone,
   ImportRowInput,
   ImportSummary,
   Lead,
@@ -54,6 +55,7 @@ interface LeadDto {
   last_interaction_at: string | null;
   tags: string[];
   last_comment: { text: string; created_at: string } | null;
+  next_cadence_step?: { day: number; channel: string; due_date: string; objective: string | null } | null;
 }
 
 interface MessageTemplateDto {
@@ -126,6 +128,14 @@ function toLead(dto: LeadDto): Lead {
     lastComment: dto.last_comment
       ? { text: dto.last_comment.text, createdAt: dto.last_comment.created_at }
       : null,
+    nextCadenceStep: dto.next_cadence_step
+      ? {
+          day: dto.next_cadence_step.day,
+          channel: dto.next_cadence_step.channel,
+          dueDate: dto.next_cadence_step.due_date,
+          objective: dto.next_cadence_step.objective,
+        }
+      : null,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
     lastInteractionAt: dto.last_interaction_at,
@@ -157,6 +167,13 @@ export class LeadsApiRepository implements LeadsRepository {
 
   async get(id: string): Promise<Lead> {
     return toLead(await apiRequest<LeadDto>(`/api/v1/leads/${id}`));
+  }
+
+  async findDuplicatePhone(phone: string): Promise<DuplicatePhone> {
+    const dto = await apiRequest<{ lead_id: string | null; name: string | null }>(
+      `/api/v1/leads/duplicate-phone?${new URLSearchParams({ phone }).toString()}`,
+    );
+    return { leadId: dto.lead_id, name: dto.name };
   }
 
   async create(input: CreateLeadInput): Promise<Lead> {

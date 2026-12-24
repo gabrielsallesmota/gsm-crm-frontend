@@ -16,12 +16,15 @@ export function SdrChipInput({
   values,
   onChange,
   placeholder,
+  label,
   suggestions,
   restrictToSuggestions = false,
 }: {
   values: string[];
   onChange: (next: string[]) => void;
   placeholder: string;
+  /** Nome acessível do campo. */
+  label: string;
   suggestions?: readonly string[] | undefined;
   restrictToSuggestions?: boolean;
 }) {
@@ -56,6 +59,7 @@ export function SdrChipInput({
       <div className={styles.chipAddRow}>
         <input
           className={styles.input}
+          aria-label={label}
           placeholder={restricted ? "Escolha da lista" : placeholder}
           value={draft}
           list={suggestions ? listId : undefined}

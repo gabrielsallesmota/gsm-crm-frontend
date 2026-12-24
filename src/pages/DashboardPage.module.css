@@ -9,6 +9,17 @@
   gap: 10px;
 }
 
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-lg, 17px);
+  font-weight: 700;
+  color: var(--heading);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .sourceFilter {
   display: inline-flex;
   gap: 4px;
@@ -29,7 +40,7 @@
   border: none;
   border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   padding: 7px 14px;
   cursor: pointer;
@@ -98,7 +109,7 @@
 
 @media (max-width: 900px) {
   .chartsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -125,4 +136,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+}
+
+.pipelineSelect {
+  max-width: 100%;
 }

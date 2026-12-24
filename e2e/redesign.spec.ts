@@ -34,7 +34,7 @@ test.describe("cabeçalho e ações", () => {
     const tenant = tenantOf(testInfo, 111);
     await loginUi(page, tenant);
     await openPipeline(page);
-    await expect(page.getByRole("heading", { level: 1, name: /Pipeline/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Funil de vendas/ })).toBeVisible();
     await expect(page.getByText("Comercial", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Importar planilha" }).first().click();
     await expect(page.getByRole("dialog", { name: "Importar leads via CSV" })).toBeVisible();
@@ -134,6 +134,7 @@ test.describe("celular (390 × 844)", () => {
     await expect(move).toBeVisible(); // sem foco: não há arrastar com o dedo
     await expect(page.getByRole("link", { name: "Abrir WhatsApp de Cliente Mobile" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Escrever e-mail para Cliente Mobile" })).toBeVisible();
+    await page.getByRole("button", { name: "Mais ações" }).click(); // celular: ações secundárias agrupadas
     await expect(page.getByRole("button", { name: "Importar" })).toBeVisible(); // texto curto; nome acessível completo
     await expect(page.getByRole("button", { name: "Importar planilha" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Exportar CSV" })).toBeVisible();

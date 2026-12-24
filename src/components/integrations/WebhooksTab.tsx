@@ -79,7 +79,8 @@ export function WebhooksTab({
     <>
       <div className={styles.toolbar}>
         <p className={styles.intro}>
-          O CRM avisa seus sistemas (n8n, ERP…) quando algo acontece com um lead. Cada envio é
+          Webhook é um aviso automático para outro sistema: o CRM avisa seus sistemas (n8n, ERP…)
+          quando algo acontece com um lead. Cada envio é
           assinado com HMAC-SHA256 no header <code>X-GSM-Signature</code>; falhas são retentadas
           automaticamente com espera crescente.
         </p>
@@ -101,7 +102,7 @@ export function WebhooksTab({
             }
           />
         ) : (
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Endpoint</th>
@@ -120,12 +121,12 @@ export function WebhooksTab({
                     className={`${styles.clickable} ${w.id === selectedId ? styles.selected : ""}`}
                     onClick={() => setSelectedId(w.id === selectedId ? null : w.id)}
                   >
-                    <td>
+                    <td data-primary>
                       <div className={styles.mono}>{w.url}</div>
                       {w.description && <div className={styles.muted}>{w.description}</div>}
                       <div className={styles.muted}>Secret terminado em …{w.secretHint}</div>
                     </td>
-                    <td>
+                    <td data-label="Eventos">
                       <div className={styles.chips}>
                         {w.events.map((e) => (
                           <span key={e} className={styles.chip}>
@@ -134,7 +135,7 @@ export function WebhooksTab({
                         ))}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`${styles.pill} ${styles[state.tone]}`}>{state.label}</span>
                       {w.disabledReason && <div className={styles.muted}>{w.disabledReason}</div>}
                       {w.consecutiveFailures > 0 && (
@@ -143,7 +144,7 @@ export function WebhooksTab({
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Última entrega">
                       {w.lastDeliveryAt ? (
                         <>
                           <div>{formatDateTime(w.lastDeliveryAt)}</div>
@@ -158,7 +159,7 @@ export function WebhooksTab({
                         <span className={styles.muted}>Nenhuma ainda</span>
                       )}
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td data-actions onClick={(e) => e.stopPropagation()}>
                       {canWrite && (
                         <div className={styles.rowActions}>
                           <Button
@@ -411,7 +412,7 @@ function DeliveriesPanel({ endpoint, canWrite }: { endpoint: WebhookEndpoint; ca
         <p className={styles.empty}>Nenhuma entrega {status ? "com esse status" : "ainda"}.</p>
       ) : (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Evento</th>
@@ -424,8 +425,8 @@ function DeliveriesPanel({ endpoint, canWrite }: { endpoint: WebhookEndpoint; ca
             <tbody>
               {data.items.map((d) => (
                 <tr key={d.id} className={styles.clickable} onClick={() => setOpenId(d.id)}>
-                  <td className={styles.mono}>{d.eventType}</td>
-                  <td>
+                  <td data-primary className={styles.mono}>{d.eventType}</td>
+                  <td data-label="Status">
                     <span className={`${styles.pill} ${styles[deliveryTone(d.status)]}`}>
                       {deliveryStatusLabel(d.status)}
                     </span>
@@ -433,11 +434,11 @@ function DeliveriesPanel({ endpoint, canWrite }: { endpoint: WebhookEndpoint; ca
                       <div className={styles.muted}>Próxima: {formatDateTime(d.nextAttemptAt)}</div>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Tentativas">
                     {d.attempts}/{d.maxAttempts}
                   </td>
-                  <td>{lastResultLabel(d.lastStatusCode, d.lastError)}</td>
-                  <td>{formatDateTime(d.createdAt)}</td>
+                  <td data-label="Último resultado">{lastResultLabel(d.lastStatusCode, d.lastError)}</td>
+                  <td data-label="Criada em">{formatDateTime(d.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

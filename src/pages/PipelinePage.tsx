@@ -61,7 +61,7 @@ export function PipelinePage() {
   const [period, setPeriod] = useState<Period>(EMPTY_PERIOD);
   const showPassivo = !isSuperAdmin || sourceFilter !== "ativo";
   const showAtivo = isSuperAdmin && sourceFilter !== "passivo";
-  usePageTitle("Pipeline");
+  usePageTitle("Funil de vendas");
   useMarkOnboardingVisit("pipeline");
 
   return (
@@ -221,7 +221,17 @@ function LeadsPipelineBoard({
     await performMove(leadId, stage);
   }
 
+  /** `board.move` lê sempre o quadro atual, então o "Desfazer" pode chegar segundos depois. */
+  async function undoMove(leadId: string, fromStageId: string) {
+    const result = await board.move(leadId, fromStageId);
+    if (result.ok) toast("Movimento desfeito");
+    else if (result.reason === "error") toastError(result.error, "Não foi possível desfazer.");
+    else toast("Não foi possível desfazer: o lead mudou. Confira o quadro.", "warning");
+  }
+
   async function performMove(leadId: string, stage: PipelineStage) {
+    const current = findLead(board.board, leadId);
+    const from = current ? stages.find((s) => s.id === current.stageId) : undefined;
     const result = await board.move(leadId, stage.id);
     if (result.ok) {
       if (stage.isWon) {
@@ -230,6 +240,13 @@ function LeadsPipelineBoard({
         if (won && hasFeature(user, "clients")) setClientFor(won);
       }
       else if (stage.isLost) toast("Negócio marcado como perdido", "info");
+      else if (from && !from.isWon && !from.isLost) {
+        // Ganho/perda não têm "Desfazer": disparam efeitos (cliente, motivo).
+        toast(`Movido para ${stage.label}`, "success", {
+          label: "Desfazer",
+          run: () => void undoMove(leadId, from.id),
+        });
+      }
     } else if (result.reason === "busy") {
       toast("Aguarde: este lead ainda está sendo movido.", "warning");
     } else if (result.reason === "error") {

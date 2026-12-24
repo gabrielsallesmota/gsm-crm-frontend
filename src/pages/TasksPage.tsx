@@ -109,11 +109,22 @@ export function TasksPage() {
     setPage(1);
   }
 
+  async function reopen(task: Task) {
+    try {
+      await setDone(task.id, false);
+      toast("Tarefa reaberta");
+      reload();
+    } catch (err) {
+      toastError(err, "Não foi possível reabrir a tarefa.");
+    }
+  }
+
   async function handleToggle(task: Task) {
     setBusyId(task.id);
     try {
       await setDone(task.id, !task.done);
-      toast(task.done ? "Tarefa reaberta" : "Tarefa concluída");
+      if (task.done) toast("Tarefa reaberta");
+      else toast("Tarefa concluída", "success", { label: "Desfazer", run: () => void reopen(task) });
       reload();
     } catch (err) {
       toastError(err, "Não foi possível atualizar a tarefa.");
@@ -295,7 +306,8 @@ export function TasksPage() {
                   aria-label={`Editar ou reagendar: ${task.title}`}
                   title="Editar / reagendar"
                 >
-                  ✎
+                  <span className={styles.glyph} aria-hidden="true">✎</span>
+                  <span className={styles.btnText}>Editar</span>
                 </button>
                 <button
                   type="button"
@@ -304,7 +316,8 @@ export function TasksPage() {
                   aria-label={`Excluir tarefa: ${task.title}`}
                   title="Excluir"
                 >
-                  ✕
+                  <span className={styles.glyph} aria-hidden="true">✕</span>
+                  <span className={styles.btnText}>Excluir</span>
                 </button>
                   </>
                 )}

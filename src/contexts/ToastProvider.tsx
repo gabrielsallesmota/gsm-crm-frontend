@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   ToastContext,
+  type ToastAction,
   type ToastContextValue,
   type ToastItem,
   type ToastVariant,
@@ -25,11 +26,12 @@ export function ToastProvider({ children }: { children: ReactNode }): React.JSX.
   }, []);
 
   const toast = useCallback(
-    (message: string, variant: ToastVariant = "success") => {
+    (message: string, variant: ToastVariant = "success", action?: ToastAction) => {
       const id = ++seq;
       // Máximo de 4 empilhados — uma rajada de erros não cobre a tela.
-      setToasts((prev) => [...prev.slice(-3), { id, message, variant }]);
-      setTimeout(() => dismiss(id), DURATION_MS[variant]);
+      setToasts((prev) => [...prev.slice(-3), { id, message, variant, action }]);
+      // Com "Desfazer" o aviso fica 8 s: dá tempo de ler e tocar.
+      setTimeout(() => dismiss(id), action ? 8000 : DURATION_MS[variant]);
     },
     [dismiss],
   );

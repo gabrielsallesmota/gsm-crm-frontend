@@ -257,7 +257,7 @@ export function ChatPanel({
           </div>
         </header>
 
-        <div className={styles.messages} role="log" aria-live="polite">
+        <div className={styles.messages} role="log" aria-live="polite" aria-label="Mensagens" tabIndex={0}>
           {messages.length === 0 && <p className={styles.muted}>Nenhuma mensagem ainda.</p>}
           {messages.map((m) => {
             const info = messageStatusInfo(m.status);

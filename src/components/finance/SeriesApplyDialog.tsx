@@ -58,7 +58,7 @@ export function SeriesApplyDialog({
             />
             <span>
               <strong style={{ display: "block", color: "var(--heading)", fontSize: 13.5 }}>{label}</strong>
-              <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{hint}</span>
+              <span style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}>{hint}</span>
             </span>
           </label>
         ))}

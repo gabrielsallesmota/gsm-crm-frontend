@@ -44,7 +44,7 @@ export function RecipientsPanel() {
         notificações. Aqui você só acompanha a situação.
       </p>
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <caption className="sr-only">Destinatários de notificações</caption>
           <thead>
             <tr>
@@ -59,9 +59,9 @@ export function RecipientsPanel() {
           <tbody>
             {data.items.map((r) => (
               <tr key={r.userId}>
-                <td>{r.name}</td>
-                <td>{roleLabel(r.role)}</td>
-                <td>
+                <td data-primary>{r.name}</td>
+                <td data-label="Perfil">{roleLabel(r.role)}</td>
+                <td data-label="Recebe?">
                   <span className={`${styles.pill} ${r.receives ? styles.ok : styles.neutral}`}>
                     {r.receives ? "Sim" : "Não"}
                   </span>
@@ -69,9 +69,9 @@ export function RecipientsPanel() {
                     <div className={styles.muted}>{NOT_RECEIVING_LABELS[r.notReceivingReason]}</div>
                   )}
                 </td>
-                <td>{r.scope === "team" ? "Equipe" : "Só os dele(a)"}</td>
-                <td className={styles.mono}>{r.phoneMasked ?? "—"}</td>
-                <td>
+                <td data-label="Dados">{r.scope === "team" ? "Equipe" : "Só os dele(a)"}</td>
+                <td data-label="Telefone" className={styles.mono}>{r.phoneMasked ?? "—"}</td>
+                <td data-label="WhatsApp">
                   <span className={`${styles.pill} ${styles.neutral}`}>
                     {CHANNEL_STATUS_LABELS[r.channelStatus]}
                   </span>

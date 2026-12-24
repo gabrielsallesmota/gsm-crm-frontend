@@ -45,7 +45,7 @@ export function SyncHistory({ connectionId }: { connectionId: string }) {
   return (
     <div>
       <div className={styles.runsWrap}>
-        <table className={styles.runs}>
+        <table className={`${styles.runs} gsm-cards`}>
           <caption className="sr-only">Histórico de sincronizações</caption>
           <thead>
             <tr>
@@ -58,10 +58,10 @@ export function SyncHistory({ connectionId }: { connectionId: string }) {
           <tbody>
             {data.items.map((run) => (
               <tr key={run.id}>
-                <td>{formatDateTime(run.startedAt)}</td>
-                <td>{run.trigger === "manual" ? "Manual" : "Automática"}</td>
-                <td>{STATUS_LABEL[run.status] ?? run.status}</td>
-                <td>{run.errorMessage ?? summarize(run.counts)}</td>
+                <td data-primary>{formatDateTime(run.startedAt)}</td>
+                <td data-label="Origem">{run.trigger === "manual" ? "Manual" : "Automática"}</td>
+                <td data-label="Resultado">{STATUS_LABEL[run.status] ?? run.status}</td>
+                <td data-label="Detalhes">{run.errorMessage ?? summarize(run.counts)}</td>
               </tr>
             ))}
           </tbody>

@@ -42,7 +42,8 @@ export function N8nIntegrationsPage() {
         <div>
           <h1 className={styles.title}>Integrações n8n</h1>
           <p className={styles.subtitle}>
-            Um workflow por automação. O CRM decide quem recebe e o quê; o n8n só entrega.
+            Um workflow por automação. O CRM decide quem recebe e o quê; o n8n só entrega. A URL do
+            webhook é o endereço que o n8n abre para receber esses avisos.
           </p>
         </div>
         <div className={styles.toolbar} role="tablist" aria-label="Ambiente">
@@ -84,7 +85,7 @@ export function N8nIntegrationsPage() {
             </p>
           )}
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} gsm-cards`}>
               <thead>
                 <tr>
                   <th>Automação</th>
@@ -116,13 +117,13 @@ export function N8nIntegrationsPage() {
           <p className={styles.muted}>Nenhuma alteração ainda.</p>
         )}
         {history.data && history.data.length > 0 && (
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <tbody>
               {history.data.map((h) => (
                 <tr key={`${h.at}:${h.action}`}>
-                  <td>{formatDateTime(h.at)}</td>
-                  <td>{describeAuditAction(h.action)}</td>
-                  <td>{describeN8nChange(h)}</td>
+                  <td data-label="Quando">{formatDateTime(h.at)}</td>
+                  <td data-label="Ação">{describeAuditAction(h.action)}</td>
+                  <td data-label="Mudança">{describeN8nChange(h)}</td>
                 </tr>
               ))}
             </tbody>
@@ -184,14 +185,14 @@ function IntegrationRow({
 
   return (
     <tr>
-      <td>
+      <td data-primary>
         <strong>{item.label}</strong>
         {file && <div className={styles.muted}>{file}.json</div>}
       </td>
-      <td>
+      <td data-label="URL do webhook">
         <input
           className={styles.input}
-          style={{ width: "100%", minWidth: 260 }}
+          style={{ width: "100%", minWidth: "min(260px, 100%)" }}
           type="url"
           value={url}
           placeholder={production ? "https://… (obrigatório HTTPS)" : "https://…"}
@@ -200,7 +201,7 @@ function IntegrationRow({
           aria-label={`URL do workflow ${item.label}`}
         />
       </td>
-      <td>
+      <td data-label="Ligado">
         <input
           type="checkbox"
           checked={enabled}
@@ -209,7 +210,7 @@ function IntegrationRow({
           aria-label={`Ligar ${item.label}`}
         />
       </td>
-      <td>
+      <td data-label="Último teste">
         {item.lastTestAt ? (
           <span
             className={`${styles.pill} ${item.lastTestOk ? styles.pillActive : styles.pillSuspended}`}
@@ -221,7 +222,7 @@ function IntegrationRow({
           <span className={styles.muted}>—</span>
         )}
       </td>
-      <td>
+      <td data-actions>
         <div className={styles.actions}>
           <Button onClick={() => void save()} disabled={busy || !dirty}>
             Salvar

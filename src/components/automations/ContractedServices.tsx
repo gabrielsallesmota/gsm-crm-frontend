@@ -193,7 +193,7 @@ export function CycleSummary({ cycle }: { cycle: UsageCycle }) {
 export function CycleHistory({ cycles }: { cycles: UsageCycle[] }) {
   if (cycles.length === 0) return <p className={styles.detail}>Nenhum ciclo anterior.</p>;
   return (
-    <table className={styles.runs}>
+    <table className={`${styles.runs} gsm-cards`}>
       <caption className="sr-only">Ciclos anteriores</caption>
       <thead>
         <tr>
@@ -207,13 +207,13 @@ export function CycleHistory({ cycles }: { cycles: UsageCycle[] }) {
       <tbody>
         {cycles.map((c) => (
           <tr key={c.cycle_start}>
-            <td>
+            <td data-primary>
               {formatDateTime(c.cycle_start)} – {formatDateTime(c.cycle_end)}
             </td>
-            <td>{number(c.base_limit)}</td>
-            <td>{number(c.extra_limit)}</td>
-            <td>{number(c.used)}</td>
-            <td>{number(c.balance)}</td>
+            <td data-label="Franquia">{number(c.base_limit)}</td>
+            <td data-label="Extras">{number(c.extra_limit)}</td>
+            <td data-label="Usadas">{number(c.used)}</td>
+            <td data-label="Saldo">{number(c.balance)}</td>
           </tr>
         ))}
       </tbody>
@@ -267,7 +267,7 @@ function RunsList({ instanceId }: { instanceId: string }) {
   if (!runs.data || runs.data.items.length === 0)
     return <p className={styles.detail}>Nenhuma execução ainda.</p>;
   return (
-    <table className={styles.runs}>
+    <table className={`${styles.runs} gsm-cards`}>
       <caption className="sr-only">Execuções</caption>
       <thead>
         <tr>
@@ -280,10 +280,10 @@ function RunsList({ instanceId }: { instanceId: string }) {
       <tbody>
         {runs.data.items.map((run) => (
           <tr key={run.id}>
-            <td>{formatDateTime(run.created_at)}</td>
-            <td>{run.event_type ?? run.trigger}</td>
-            <td>{RUN_STATUS_LABELS[run.status]}</td>
-            <td>
+            <td data-primary>{formatDateTime(run.created_at)}</td>
+            <td data-label="Origem">{run.event_type ?? run.trigger}</td>
+            <td data-label="Situação">{RUN_STATUS_LABELS[run.status]}</td>
+            <td data-label="Detalhe">
               {run.error_message ?? (run.duration_ms !== null ? `${run.duration_ms} ms` : "—")}
             </td>
           </tr>
@@ -372,7 +372,7 @@ function Conversations({ instanceId }: { instanceId: string }) {
         <p className={styles.detail}>Nenhuma conversa no período.</p>
       )}
       {list.data && list.data.items.length > 0 && (
-        <table className={styles.runs}>
+        <table className={`${styles.runs} gsm-cards`}>
           <caption className="sr-only">Conversas do chatbot</caption>
           <thead>
             <tr>
@@ -389,15 +389,15 @@ function Conversations({ instanceId }: { instanceId: string }) {
           <tbody>
             {list.data.items.map((c) => (
               <tr key={c.id}>
-                <td>{formatDateTime(c.started_at)}</td>
-                <td>{c.contact ?? "Visitante"}</td>
-                <td>
+                <td data-primary>{formatDateTime(c.started_at)}</td>
+                <td data-label="Contato">{c.contact ?? "Visitante"}</td>
+                <td data-label="Situação">
                   {HANDLING_LABELS[c.handling]}
                   {c.handoff_requested_at && " · pediu atendimento"}
                 </td>
-                <td>{c.message_count}</td>
-                <td>{c.last_preview ?? "—"}</td>
-                <td>
+                <td data-label="Mensagens">{c.message_count}</td>
+                <td data-label="Última">{c.last_preview ?? "—"}</td>
+                <td data-actions>
                   <Button onClick={() => setOpen(c)}>Abrir</Button>
                 </td>
               </tr>

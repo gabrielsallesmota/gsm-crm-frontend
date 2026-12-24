@@ -118,7 +118,7 @@ export function SdrDashboardPage() {
             <ScoreOutcomePanel buckets={overview.scoreOutcome} />
             <div className={styles.sidePanel}>
               <p className={styles.sidePanelTitle}>Custos por provider</p>
-              <p className={styles.sidePanelSubtitle}>Consumo já registrado</p>
+              <p className={styles.sidePanelSubtitle}>Consumo já registrado por serviço externo de busca (provider)</p>
               {!costs || costs.length === 0 ? (
                 <p className={styles.pageSubtitle}>Nenhum consumo registrado ainda.</p>
               ) : (

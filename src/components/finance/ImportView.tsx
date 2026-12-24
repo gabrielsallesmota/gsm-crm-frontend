@@ -206,7 +206,7 @@ export function ImportView({
               </p>
             )}
             <div className={styles.tableWrap} role="region" aria-label="Prévia da importação" tabIndex={0}>
-              <table className={styles.table}>
+              <table className={`${styles.table} gsm-cards`}>
                 <caption className="sr-only">Linhas do extrato</caption>
                 <thead>
                   <tr>
@@ -221,17 +221,17 @@ export function ImportView({
                 <tbody>
                   {preview.rows.map((r) => (
                     <tr key={r.line}>
-                      <td>{r.line}</td>
-                      <td>{r.posted ? fmtDate(r.posted) : "—"}</td>
-                      <td>
+                      <td data-label="Linha">{r.line}</td>
+                      <td data-label="Data">{r.posted ? fmtDate(r.posted) : "—"}</td>
+                      <td data-primary>
                         {r.description || "—"}
                         {r.error && <div className={styles.listMeta}>{r.error}</div>}
                       </td>
-                      <td><Badge label={STATUS[r.status].label} color={STATUS[r.status].color} bg={STATUS[r.status].bg} /></td>
-                      <td className={styles.num}>
+                      <td data-label="Situação"><Badge label={STATUS[r.status].label} color={STATUS[r.status].color} bg={STATUS[r.status].bg} /></td>
+                      <td data-label="Valor" className={styles.num}>
                         {r.amountCents === null ? "—" : formatCents(r.amountCents)}
                       </td>
-                      <td>
+                      <td data-label="O que fazer">
                         {r.status === "new" && (
                           <select
                             aria-label={`Linha ${r.line}`}

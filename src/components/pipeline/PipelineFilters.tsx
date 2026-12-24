@@ -57,7 +57,7 @@ export function PipelineFilters({
   };
 
   return (
-    <section className={styles.filters} aria-label="Filtros do pipeline">
+    <section className={styles.filters} aria-label="Filtros do pipeline" data-open={open}>
       <div className={styles.row}>
         <label className={styles.search}>
           <IconSearch size={16} />

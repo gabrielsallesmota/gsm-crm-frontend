@@ -32,7 +32,7 @@ export function DrawerHeader({
   return (
     <div className={styles.top}>
       <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar lead">
-        ✕
+        <span aria-hidden="true">✕</span> Fechar
       </button>
       <div className={styles.header}>
         <Avatar name={lead.name} bg="var(--tone-blue-bg)" color="var(--tone-blue)" size={48} />

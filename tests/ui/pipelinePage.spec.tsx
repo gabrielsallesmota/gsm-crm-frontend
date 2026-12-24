@@ -328,6 +328,16 @@ describe("F-02/F-03 mover lead", () => {
     expect(screen.getAllByTitle("Total real nesta etapa")[0]?.textContent).toBe("1");
   });
 
+  it("entre etapas em andamento oferece 'Desfazer', que volta o lead à etapa anterior", async () => {
+    api.move.mockImplementation(async (_id: string, stageId: string) => makeLead({ stageId }));
+    render();
+    await screen.findByText("Maria Souza");
+    fireEvent.change(moveSelect("Maria Souza"), { target: { value: "s-contato" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(api.move).toHaveBeenLastCalledWith("l1", "s-novo"));
+    await waitFor(() => expect(moveSelect("Maria Souza").value).toBe("s-novo"));
+  });
+
   it("mover para a MESMA etapa não chama a API", async () => {
     render();
     await screen.findByText("Maria Souza");

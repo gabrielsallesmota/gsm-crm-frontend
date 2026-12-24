@@ -21,6 +21,7 @@ import {
   useFinanceProfiles,
 } from "../hooks/useFinance";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
 import { currentMonth, monthTitle, shiftMonth } from "../utils/finance";
 import styles from "../components/finance/Finance.module.css";
 
@@ -49,6 +50,7 @@ export function FinancePage() {
   // Perfil escolhido no topo; vazio = consolidado. Vale para TODAS as abas.
   const [profileId, setProfileId] = useState<string | undefined>(undefined);
   const [creating, setCreating] = useState(false);
+  const tabsRef = useScrollActiveTab<HTMLDivElement>(tab);
 
   /** Padrão WAI-ARIA das abas: setas, Home e End movem a seleção e o foco. */
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, id: Tab) {
@@ -115,7 +117,7 @@ export function FinancePage() {
         ))}
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label="Seções do financeiro">
+      <div ref={tabsRef} className={styles.tabs} role="tablist" aria-label="Seções do financeiro">
         {TABS.map(([id, label]) => (
           <button
             key={id}

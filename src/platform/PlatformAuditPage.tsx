@@ -104,7 +104,7 @@ export function PlatformAuditPage() {
       )}
       {!error && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Quando</th>
@@ -117,10 +117,10 @@ export function PlatformAuditPage() {
             <tbody aria-busy={loading}>
               {data?.items.map((log) => (
                 <tr key={log.id}>
-                  <td className={styles.muted} style={{ whiteSpace: "nowrap" }}>
+                  <td data-label="Quando" className={styles.muted} style={{ whiteSpace: "nowrap" }}>
                     {formatDateTime(log.createdAt)}
                   </td>
-                  <td>
+                  <td data-primary>
                     {describeAuditAction(log.action)}
                     {log.impersonationSessionId && !log.action.startsWith("impersonation.") && (
                       <>
@@ -130,13 +130,13 @@ export function PlatformAuditPage() {
                     )}
                     <div className={styles.muted}>{log.action}</div>
                   </td>
-                  <td>
+                  <td data-label="Quem">
                     {log.actorName ?? (log.actorType === "system" ? "Sistema (CLI)" : "—")}
                     {log.actorEmail && <div className={styles.muted}>{log.actorEmail}</div>}
                     {log.ip && <div className={styles.muted}>IP {log.ip}</div>}
                   </td>
-                  <td>{log.tenantName ?? <span className={styles.muted}>—</span>}</td>
-                  <td>
+                  <td data-label="Tenant">{log.tenantName ?? <span className={styles.muted}>—</span>}</td>
+                  <td data-label="Detalhes">
                     {log.metadata && Object.keys(log.metadata).length > 0 ? (
                       <span className={styles.code}>{JSON.stringify(log.metadata)}</span>
                     ) : (

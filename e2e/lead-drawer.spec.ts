@@ -30,6 +30,7 @@ test.describe("painel do lead — fluxo comercial completo", () => {
     // as 8 perguntas: quem, etapa, responsável, valor, contato, ações
     await expect(d.getByRole("heading", { name: "Maria Painel" })).toBeVisible();
     await expect(d.getByRole("region", { name: "Resumo comercial" })).toContainText("R$ 1.500");
+    await d.getByRole("tab", { name: "Dados" }).click();
     await expect(d.getByRole("region", { name: "Contato" })).toContainText("maria@example.com");
     await expect(d.getByRole("group", { name: "Ações rápidas" })).toBeVisible();
 
@@ -41,11 +42,13 @@ test.describe("painel do lead — fluxo comercial completo", () => {
     await expect(d.getByText("Clínica Nova")).toBeVisible();
 
     // comentar
+    await d.getByRole("tab", { name: "Histórico" }).click();
     await d.getByLabel("Novo comentário").fill("Cliente pediu proposta");
     await d.getByRole("button", { name: "Comentar" }).click();
     await expect(d.getByText("Cliente pediu proposta")).toBeVisible();
 
     // tarefa: criar → próxima ação → concluir
+    await d.getByRole("tab", { name: "Tarefas" }).click();
     await d.getByRole("button", { name: "+ Nova tarefa" }).click();
     const task = page.getByRole("dialog", { name: "Nova tarefa" });
     await task.getByLabel(/Título/).fill("Enviar proposta");

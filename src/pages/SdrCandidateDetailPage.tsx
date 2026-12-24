@@ -42,6 +42,7 @@ import {
   type SdrPriority,
 } from "../types/sdr";
 import { formatCnpj } from "../utils/cnpj";
+import { SdrSubNav } from "../components/sdr/SdrSubNav";
 import styles from "./SdrPages.module.css";
 
 const STATUS_COLOR: Record<SdrCandidateStatus, { color: string; bg: string }> = {
@@ -352,6 +353,7 @@ export function SdrCandidateDetailPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <Button
@@ -480,6 +482,7 @@ export function SdrCandidateDetailPage() {
           <select
             className={styles.select}
             value={outreachChannel}
+            aria-label="Canal da mensagem"
             onChange={(e) => setOutreachChannel(e.target.value as SdrOutreachChannel)}
           >
             {Object.entries(SDR_OUTREACH_CHANNEL_LABEL).map(([value, label]) => (
@@ -491,6 +494,7 @@ export function SdrCandidateDetailPage() {
           <select
             className={styles.select}
             value={outreachTone}
+            aria-label="Tom da mensagem"
             onChange={(e) => setOutreachTone(e.target.value as SdrOutreachTone)}
           >
             {Object.entries(SDR_OUTREACH_TONE_LABEL).map(([value, label]) => (
@@ -845,6 +849,7 @@ export function SdrCandidateDetailPage() {
                 <select
                   className={styles.select}
                   value={discardReasonId}
+                  aria-label="Motivo de descarte"
                   onChange={(e) => setDiscardReasonId(e.target.value)}
                 >
                   <option value="">Motivo de descarte…</option>

@@ -49,8 +49,8 @@ export interface NavSection {
 }
 
 export const CRM_NAV: NavItem[] = [
-  { to: ROUTES.dashboard, icon: "dashboard", label: "Dashboard", feature: "dashboard" },
-  { to: ROUTES.pipeline, icon: "pipeline", label: "Pipeline", feature: "crm" },
+  { to: ROUTES.dashboard, icon: "dashboard", label: "Início", feature: "dashboard" },
+  { to: ROUTES.pipeline, icon: "pipeline", label: "Funil de vendas", feature: "crm" },
   { to: ROUTES.leads, icon: "leads", label: "Leads", feature: "crm" },
   {
     to: ROUTES.conversas,

@@ -41,7 +41,8 @@ export async function loginUi(page: Page, tenant: number, role: Role = "admin"):
 
 export async function openPipeline(page: Page): Promise<void> {
   await page.goto("/pipeline");
-  await expect(page.getByLabel("Ordenação")).toBeVisible();
+  // As colunas só existem depois que o funil carrega (no celular a ordenação fica sob "Filtros").
+  await expect(page.locator("[data-stage-column]").first()).toBeAttached();
   await waitBoardIdle(page);
 }
 
@@ -79,6 +80,8 @@ export async function chooseOrder(page: Page, option: "none" | "az" | "za" | "da
 export const importDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Importar leads via CSV" });
 
 export async function openImport(page: Page): Promise<void> {
+  const more = page.getByRole("button", { name: "Mais ações" }); // só no celular
+  if (await more.isVisible()) await more.click();
   await page.getByRole("button", { name: "Importar planilha" }).first().click();
   await expect(importDialog(page)).toBeVisible();
 }

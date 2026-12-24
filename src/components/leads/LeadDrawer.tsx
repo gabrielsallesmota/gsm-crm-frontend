@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Lead, LeadMessageTemplate, UpdateLeadInput } from "../../types/lead";
 import type { PipelineStage } from "../../types/pipeline";
 import type { Task } from "../../types/task";
@@ -37,7 +37,10 @@ import { ActivitySection, TIMELINE_MAX_LIMIT } from "./drawer/ActivitySection";
 import { DrawerHeader } from "./drawer/DrawerHeader";
 import { LeadContact } from "./drawer/LeadContact";
 import { LeadEditForm } from "./drawer/LeadEditForm";
-import { LeadSummary } from "./drawer/LeadSummary";
+import { DrawerTabs } from "./drawer/DrawerTabs";
+import { tabPanelProps, type DrawerTab } from "../../utils/drawerTabs";
+import { NextStepSection } from "./drawer/NextStepSection";
+import { LeadFacts, LeadSummary } from "./drawer/LeadSummary";
 import { MoreDetails } from "./drawer/MoreDetails";
 import { TasksSection } from "./drawer/TasksSection";
 import { SensitiveRecords } from "./SensitiveRecords";
@@ -113,6 +116,8 @@ export function LeadDrawer({
   const [clientDialog, setClientDialog] = useState(false);
   const offersClient = hasFeature(user, "clients");
   const [gone, setGone] = useState(false);
+  const [tab, setTab] = useState<DrawerTab>("historico");
+  const tabsId = useId();
   const drawerRef = useRef<HTMLDivElement>(null);
 
   const errors = validateLeadForm(form);
@@ -136,18 +141,39 @@ export function LeadDrawer({
     toastError(err, fallback);
   }
 
+  // "Desfazer" roda depois (até com o painel fechado): sempre a versão mais recente do callback.
+  const afterChangeRef = useRef(afterChange);
+  useEffect(() => {
+    afterChangeRef.current = afterChange;
+  });
+
+  async function undoMove(fromStageId: string) {
+    try {
+      const updated = await move(lead.id, fromStageId);
+      toast("Movimento desfeito");
+      afterChangeRef.current(updated);
+    } catch (err) {
+      fail(err, "Não foi possível desfazer.");
+    }
+  }
+
   async function handleMove(stageId: string): Promise<boolean> {
     if (stageId === lead.stageId) return true;
     setMoving(true);
     try {
       const updated = await move(lead.id, stageId);
       const target = pipelineStages.find((s) => s.id === stageId);
+      // Desfazer só entre etapas em andamento: ganho/perda disparam efeitos (cliente, motivo).
+      const from = stage;
+      const reversible = from && target && !from.isWon && !from.isLost && !target.isWon && !target.isLost;
       toast(
         target?.isWon
           ? "Negócio marcado como ganho"
           : target?.isLost
             ? "Negócio marcado como perdido"
             : `Movido para ${target?.label ?? "a nova etapa"}`,
+        "success",
+        reversible ? { label: "Desfazer", run: () => void undoMove(from.id) } : undefined,
       );
       afterChange(updated);
       if (target?.isWon && offersClient) setClientDialog(true);
@@ -230,6 +256,7 @@ export function LeadDrawer({
     setForm(formFromLead(lead));
     setTouched(new Set());
     setEditing(true);
+    setTab("dados");
   }
 
   function stopEditing() {
@@ -249,6 +276,7 @@ export function LeadDrawer({
     const blocking = Object.keys(errors).filter((f) => !NON_BLOCKING.includes(f as LeadFormField));
     if (blocking.length > 0) {
       setTouched(new Set(Object.keys(errors) as LeadFormField[]));
+      setTab("dados");
       requestAnimationFrame(() =>
         drawerRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
@@ -363,6 +391,13 @@ export function LeadDrawer({
             </div>
           )}
 
+          <NextStepSection
+            lead={lead}
+            tasks={tasks}
+            onSeeTasks={() => setTab("tarefas")}
+            {...(canCreateTask ? { onCreate: () => setCreatingTask(true) } : {})}
+          />
+
           <LeadSummary
             lead={lead}
             stages={pipelineStages}
@@ -376,52 +411,62 @@ export function LeadDrawer({
             onAssign={(id) => void handleAssign(id)}
           />
 
-          {editing ? (
-            <section className={styles.section}>
-              <LeadEditForm
-                values={form}
-                errors={errors}
-                touched={touched}
-                availableTags={availableTags}
-                onChange={patchForm}
-                onTouch={touch}
-              />
-            </section>
-          ) : (
-            <>
-              <LeadContact lead={lead} />
-              <MoreDetails lead={lead} availableTags={availableTags} />
-            </>
-          )}
+          <DrawerTabs idBase={tabsId} active={tab} onSelect={setTab} />
 
-          {hasFeature(user, "automations") && (
-            <SensitiveRecords
-              leadId={lead.id}
-              canAnonymize={user?.role === "admin" && !isImpersonating(user)}
-              readOnly={isImpersonating(user)}
+          {/* Os três painéis ficam montados: rascunho e "Ver mais" não se perdem ao trocar de aba. */}
+          <div {...tabPanelProps(tabsId, "historico", tab)}>
+            <ActivitySection
+              timeline={timeline}
+              limit={timelineLimit}
+              onRaiseLimit={() => setTimelineLimit(TIMELINE_MAX_LIMIT)}
+              comment={newComment}
+              posting={postingComment}
+              onCommentChange={setNewComment}
+              onPost={() => void handlePostComment()}
             />
-          )}
+          </div>
 
-          <TasksSection
-            tasks={tasks}
-            onToggle={(t) => void handleToggleTask(t)}
-            {...(canCreateTask ? { onCreate: () => setCreatingTask(true) } : {})}
-          />
+          <div {...tabPanelProps(tabsId, "tarefas", tab)}>
+            <TasksSection
+              tasks={tasks}
+              onToggle={(t) => void handleToggleTask(t)}
+              {...(canCreateTask ? { onCreate: () => setCreatingTask(true) } : {})}
+            />
+          </div>
 
-          <ActivitySection
-            timeline={timeline}
-            limit={timelineLimit}
-            onRaiseLimit={() => setTimelineLimit(TIMELINE_MAX_LIMIT)}
-            comment={newComment}
-            posting={postingComment}
-            onCommentChange={setNewComment}
-            onPost={() => void handlePostComment()}
-          />
+          <div {...tabPanelProps(tabsId, "dados", tab)}>
+            {editing ? (
+              <section className={styles.section}>
+                <LeadEditForm
+                  values={form}
+                  errors={errors}
+                  touched={touched}
+                  availableTags={availableTags}
+                  onChange={patchForm}
+                  onTouch={touch}
+                />
+              </section>
+            ) : (
+              <>
+                <LeadContact lead={lead} />
+                <LeadFacts lead={lead} />
+                <MoreDetails lead={lead} availableTags={availableTags} />
+              </>
+            )}
 
-          <div className={styles.dangerZone}>
-            <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              Excluir lead
-            </Button>
+            {hasFeature(user, "automations") && (
+              <SensitiveRecords
+                leadId={lead.id}
+                canAnonymize={user?.role === "admin" && !isImpersonating(user)}
+                readOnly={isImpersonating(user)}
+              />
+            )}
+
+            <div className={styles.dangerZone}>
+              <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                Excluir lead
+              </Button>
+            </div>
           </div>
         </div>
 

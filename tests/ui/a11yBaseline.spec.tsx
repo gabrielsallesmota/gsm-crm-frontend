@@ -123,6 +123,7 @@ describe("PASSA — comportamento atual correto", () => {
       page([{ id: "t", leadId: "l1", leadName: "M", title: "Ligar", priority: "media", done: false, dueAt: null, assigneeUserId: null, assigneeName: null, completedAt: null }]),
     );
     renderApp(<LeadDrawer lead={makeLead()} stages={STAGES} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Tarefas" }));
     expect(await screen.findByRole("button", { name: "Concluir tarefa" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Fechar lead" })).toBeTruthy();
   });

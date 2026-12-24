@@ -61,7 +61,7 @@ export function SupportSessionsPage() {
       )}
       {!error && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Staff</th>
@@ -76,31 +76,31 @@ export function SupportSessionsPage() {
             <tbody aria-busy={loading}>
               {data?.items.map((s) => (
                 <tr key={s.id}>
-                  <td>
+                  <td data-primary>
                     {s.actorName ?? "—"}
                     <div className={styles.muted}>{s.actorEmail}</div>
                     {s.ip && <div className={styles.muted}>IP {s.ip}</div>}
                   </td>
-                  <td>{s.tenantName ?? <span className={styles.code}>{s.targetTenantId}</span>}</td>
-                  <td style={{ maxWidth: 260 }}>
+                  <td data-label="Cliente">{s.tenantName ?? <span className={styles.code}>{s.targetTenantId}</span>}</td>
+                  <td data-label="Motivo" style={{ maxWidth: 260 }}>
                     {s.reason}
                     {s.elevationReason && (
                       <div className={styles.muted}>Elevação: {s.elevationReason}</div>
                     )}
                   </td>
-                  <td className={styles.muted} style={{ whiteSpace: "nowrap" }}>
+                  <td data-label="Início / expiração" className={styles.muted} style={{ whiteSpace: "nowrap" }}>
                     {formatDateTime(s.startedAt)}
                     <br />
                     até {formatDateTime(s.expiresAt)}
                   </td>
-                  <td>
+                  <td data-label="Modo">
                     <span
                       className={`${styles.pill} ${s.mode === "write" ? styles.pillSuspended : styles.pillNeutral}`}
                     >
                       {s.mode === "write" ? "Escrita" : "Somente leitura"}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Situação">
                     {s.isOpen ? (
                       <span className={`${styles.pill} ${styles.pillActive}`}>Aberta</span>
                     ) : (
@@ -109,7 +109,7 @@ export function SupportSessionsPage() {
                       </span>
                     )}
                   </td>
-                  <td>
+                  <td data-actions>
                     {s.isOpen && (
                       <Button variant="danger" onClick={() => setEnding(s)}>
                         Encerrar

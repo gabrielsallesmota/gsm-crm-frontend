@@ -38,7 +38,7 @@
   color: #111;
   border-radius: 6px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
 }
 
@@ -71,7 +71,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: #aeb8c2;
 }
 
@@ -113,7 +113,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -126,7 +126,7 @@
 }
 
 .cardLabel {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -191,7 +191,7 @@
 
 .table th {
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -221,14 +221,14 @@
 
 .muted {
   color: var(--muted-2);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .pill {
   display: inline-block;
   border-radius: var(--radius-pill);
   padding: 2px 9px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -261,7 +261,7 @@
 
 .featureGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -291,7 +291,7 @@
 }
 
 .step {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
@@ -352,7 +352,7 @@
 
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   word-break: break-all;
 }
 
@@ -373,7 +373,7 @@
 /* ---- Automações (plataforma de automações n8n) ---- */
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -393,7 +393,7 @@
 
 .codeArea {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
 }
 
 .checkGroup {
@@ -427,4 +427,145 @@
   gap: 6px;
   font-size: 13px;
   color: var(--text);
+}
+
+/* ---- V2: menu em uma faixa, contraste e responsividade ------------------ */
+:global(:root[data-ui="v2"]) .pillActive {
+  color: var(--tone-green-text);
+  background: var(--tone-green-bg);
+}
+
+:global(:root[data-ui="v2"]) .pillSuspended {
+  color: var(--tone-red-text);
+  background: var(--tone-red-bg);
+}
+
+:global(:root[data-ui="v2"]) .pillInternal {
+  color: var(--tone-amber-text);
+  background: var(--tone-amber-bg);
+}
+
+:global(:root[data-ui="v2"]) .muted {
+  color: var(--muted);
+}
+
+:global(:root[data-ui="v2"]) .content,
+:global(:root[data-ui="v2"]) .panel,
+:global(:root[data-ui="v2"]) .card {
+  min-width: 0;
+}
+
+:global(:root[data-ui="v2"]) .panel,
+:global(:root[data-ui="v2"]) .subtitle,
+:global(:root[data-ui="v2"]) .title,
+:global(:root[data-ui="v2"]) .plainList {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .topbar {
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+
+  :global(:root[data-ui="v2"]) .brand {
+    flex: 1;
+  }
+
+  :global(:root[data-ui="v2"]) .nav {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  :global(:root[data-ui="v2"]) .navLink {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    white-space: nowrap;
+  }
+
+  :global(:root[data-ui="v2"]) .topRight {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .topRight > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :global(:root[data-ui="v2"]) .backLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .content {
+    padding: 16px 12px 48px;
+  }
+
+  :global(:root[data-ui="v2"]) .panel {
+    padding: 14px;
+  }
+
+  :global(:root[data-ui="v2"]) .toolbar > *,
+  :global(:root[data-ui="v2"]) .formGrid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .toolbar > .input,
+  :global(:root[data-ui="v2"]) .toolbar > .select {
+    flex: 1 1 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .table .input,
+  :global(:root[data-ui="v2"]) .table .select {
+    width: 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .table .pill,
+  :global(:root[data-ui="v2"]) .table .actions {
+    white-space: normal;
+  }
+
+  :global(:root[data-ui="v2"]) .summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  :global(:root[data-ui="v2"]) .summary dd {
+    margin-bottom: 8px;
+  }
+
+  :global(:root[data-ui="v2"]) .checkGroup {
+    min-width: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .checkGroup label,
+  :global(:root[data-ui="v2"]) .featureItem {
+    min-height: var(--tap);
+  }
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .table td[data-primary] {
+    font-weight: 700;
+  }
+}
+
+:global(:root[data-ui="v2"]) td[data-primary] .muted {
+  font-weight: 400;
+}
+
+:global(:root[data-ui="v2"]) a.muted {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }

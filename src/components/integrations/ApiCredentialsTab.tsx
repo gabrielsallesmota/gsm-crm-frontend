@@ -64,6 +64,9 @@ export function ApiCredentialsTab({ canManageSecrets }: { canManageSecrets: bool
           Credenciais para o n8n, landing pages, site ou outro sistema enviarem leads ao CRM. Cada
           credencial pertence a esta organização e só faz o que as permissões escolhidas permitem.
           Envie no header <code>X-API-Key</code>.
+          <br />
+          Em palavras simples: a chave (API key) é a senha do outro sistema, o header é o campo da
+          requisição onde ela vai e as permissões (scopes) dizem o que essa chave pode fazer.
         </p>
         {canManageSecrets && (
           <Button variant="primary" onClick={() => setCreating(true)}>
@@ -83,7 +86,7 @@ export function ApiCredentialsTab({ canManageSecrets }: { canManageSecrets: bool
             }
           />
         ) : (
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Nome / Client ID</th>
@@ -99,11 +102,11 @@ export function ApiCredentialsTab({ canManageSecrets }: { canManageSecrets: bool
                 const state = credentialState(c);
                 return (
                   <tr key={c.id}>
-                    <td>
+                    <td data-primary>
                       <div>{c.name}</div>
                       <div className={`${styles.mono} ${styles.muted}`}>{c.clientId}</div>
                     </td>
-                    <td>
+                    <td data-label="Permissões">
                       <div className={styles.chips}>
                         {c.scopes.map((s) => (
                           <span key={s} className={styles.chip} title={scopeLabel.get(s) ?? s}>
@@ -112,7 +115,7 @@ export function ApiCredentialsTab({ canManageSecrets }: { canManageSecrets: bool
                         ))}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`${styles.pill} ${styles[state.tone]}`}>{state.label}</span>
                       {c.previousSecretValidUntil && (
                         <div className={styles.muted}>
@@ -120,13 +123,13 @@ export function ApiCredentialsTab({ canManageSecrets }: { canManageSecrets: bool
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Último uso">
                       {c.lastUsedAt ? formatDateTime(c.lastUsedAt) : "Nunca usada"}
                       {c.lastUsedIp && <div className={styles.muted}>IP {c.lastUsedIp}</div>}
                     </td>
-                    <td>{c.expiresAt ? formatDateTime(c.expiresAt) : "Não expira"}</td>
+                    <td data-label="Expira">{c.expiresAt ? formatDateTime(c.expiresAt) : "Não expira"}</td>
                     {canManageSecrets && (
-                      <td>
+                      <td data-actions>
                         {canManageCredential(c) && (
                           <div className={styles.rowActions}>
                             <Button onClick={() => setRotating(c)}>Rotacionar</Button>

@@ -43,7 +43,7 @@
 
 .subnavLink {
   padding: 7px 14px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--muted);
   border-radius: var(--radius-pill);
@@ -101,7 +101,7 @@
 
 .table th {
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -157,7 +157,7 @@
 
 .fieldLabel {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin-bottom: 4px;
   margin-top: 12px;
@@ -200,7 +200,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 5px 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--text);
 }
 
@@ -238,7 +238,7 @@
   border-radius: var(--radius-input);
   color: var(--muted);
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .overlay {
@@ -271,7 +271,7 @@
 
 .modalSubtitle {
   margin: 0 0 16px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -294,7 +294,7 @@
 
 .historyMeta {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   margin-top: 2px;
 }
 
@@ -303,7 +303,7 @@
   border: none;
   padding: 0;
   color: var(--tone-purple);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -311,7 +311,7 @@
 
 .performanceGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   gap: 10px;
   margin-top: 4px;
 }
@@ -340,7 +340,7 @@
 
 .kpiGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -371,7 +371,7 @@
 }
 
 .sidePanelSubtitle {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin: 0 0 14px;
 }
@@ -383,7 +383,7 @@
   gap: 10px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
 }
 
 .sidePanelRow:last-child {
@@ -392,6 +392,122 @@
 
 .secondaryGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 16px;
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- V2: responsividade (UX-01/02/05/06/17) ---------------------------- */
+:global(:root[data-ui="v2"]) .subnav {
+  display: flex;
+  flex-wrap: nowrap;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+:global(:root[data-ui="v2"]) .subnavLink {
+  flex: none;
+  white-space: nowrap;
+}
+
+:global(:root[data-ui="v2"]) .subnavLinkActive {
+  border: 1px solid var(--border-strong);
+}
+
+:global(:root[data-ui="v2"]) .linkButton {
+  min-height: 24px;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .subnavLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .search {
+    max-width: 100%;
+    margin-bottom: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .filterRow > .select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .chartsGrid,
+  :global(:root[data-ui="v2"]) .secondaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(:root[data-ui="v2"]) .chartsGrid > *,
+  :global(:root[data-ui="v2"]) .secondaryGrid > * {
+    min-width: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .sidePanelRow {
+    flex-wrap: wrap;
+  }
+
+  :global(:root[data-ui="v2"]) .card {
+    padding: 14px;
+  }
+
+  :global(:root[data-ui="v2"]) .locationRow,
+  :global(:root[data-ui="v2"]) .criterionRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :global(:root[data-ui="v2"]) .locationRow > button,
+  :global(:root[data-ui="v2"]) .criterionRow > button,
+  :global(:root[data-ui="v2"]) .criterionRow > select {
+    grid-column: 1 / -1;
+  }
+
+  :global(:root[data-ui="v2"]) .input,
+  :global(:root[data-ui="v2"]) .select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(:root[data-ui="v2"]) .statsRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :global(:root[data-ui="v2"]) .chipRemove {
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .modalActions {
+    flex-wrap: wrap;
+  }
+
+  /* cartões (gsm-cards): a linha já separa; sem borda/recuo de célula */
+  :global(:root[data-ui="v2"]) .table td.checkboxCell.checkboxCell {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tap);
+  }
+
+  :global(:root[data-ui="v2"]) .row:hover td {
+    background: transparent;
+  }
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .table td[data-primary] {
+    font-weight: 700;
+  }
 }

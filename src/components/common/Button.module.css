@@ -32,5 +32,5 @@
   background: transparent;
   border-color: var(--danger-border);
   /* tema claro: escurece o vermelho (mesma mistura dos selos de dados) para passar de 4,5:1 */
-  color: color-mix(in srgb, var(--red), #000 var(--badge-mix));
+  color: color-mix(in srgb, var(--red), var(--badge-mix-color, #000) var(--badge-mix));
 }

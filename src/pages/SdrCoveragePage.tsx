@@ -49,6 +49,7 @@ export function SdrCoveragePage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Cobertura de busca</h1>
@@ -56,13 +57,14 @@ export function SdrCoveragePage() {
             Registro/planejamento de nicho × localidade × provider — nenhuma busca real é
             disparada nesta etapa, é só o mapa do que já foi/será coberto.
           </p>
+          <p className={styles.pageSubtitle}>
+            “Provider” é o serviço externo que faz a busca (ex.: Google Places).
+          </p>
         </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
           + Registrar cobertura
         </Button>
       </div>
-
-      <SdrSubNav />
 
       {error && <EmptyState title="Não foi possível carregar a cobertura" message={error.message} />}
 
@@ -75,7 +77,7 @@ export function SdrCoveragePage() {
 
       {!error && coverage && coverage.length > 0 && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Nicho</th>
@@ -89,14 +91,14 @@ export function SdrCoveragePage() {
             <tbody>
               {coverage.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.niche}</td>
-                  <td>{[c.city, c.state, c.country].filter(Boolean).join(", ") || "—"}</td>
-                  <td>{c.provider}</td>
-                  <td>
+                  <td data-primary>{c.niche}</td>
+                  <td data-label="Localidade">{[c.city, c.state, c.country].filter(Boolean).join(", ") || "—"}</td>
+                  <td data-label="Provider">{c.provider}</td>
+                  <td data-label="Status">
                     <Badge label={SDR_COVERAGE_STATUS_LABEL[c.status]} {...STATUS_COLOR[c.status]} />
                   </td>
-                  <td>{c.quantityProcessed}</td>
-                  <td className={styles.chevron}>
+                  <td data-label="Processados">{c.quantityProcessed}</td>
+                  <td className={styles.chevron} data-actions>
                     <button
                       className={styles.smallRemoveBtn}
                       type="button"

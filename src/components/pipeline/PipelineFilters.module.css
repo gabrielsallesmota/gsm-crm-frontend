@@ -173,3 +173,10 @@
     order: 3;
   }
 }
+
+/* V2 no celular: responsável e ordenação entram junto com "Filtros" (os chips mostram o que está ativo). */
+@media (max-width: 760px) {
+  :global(:root[data-ui="v2"]) .filters[data-open="false"] .select {
+    display: none;
+  }
+}

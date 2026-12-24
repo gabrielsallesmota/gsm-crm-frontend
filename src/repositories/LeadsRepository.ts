@@ -2,6 +2,7 @@ import type {
   CreateLeadInput,
   CreateLeadMessageTemplateInput,
   DedupeStrategy,
+  DuplicatePhone,
   ImportRowInput,
   ImportSummary,
   Lead,
@@ -16,6 +17,8 @@ import type { Page } from "../types/common";
 export interface LeadsRepository {
   list(filter: LeadListFilter): Promise<Page<Lead>>;
   get(id: string): Promise<Lead>;
+  /** Aviso (não bloqueia) de telefone já cadastrado. */
+  findDuplicatePhone(phone: string): Promise<DuplicatePhone>;
   create(input: CreateLeadInput): Promise<Lead>;
   update(id: string, input: UpdateLeadInput): Promise<Lead>;
   /** Move para uma etapa REAL (UUID) do pipeline do lead. */

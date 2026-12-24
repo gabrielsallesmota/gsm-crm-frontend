@@ -1,11 +1,11 @@
 // FASE 0 — links profundos e estados vazios da lista de Leads (F-35): `?novo=1` e o caminho para a
 // importação. Caracterização; o formulário completo de "Novo lead" fica como cobertura parcial.
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/services/PipelinesService", () => ({ pipelinesService: { list: vi.fn() } }));
 vi.mock("../../src/services/LeadsService", () => ({
-  leadsService: { list: vi.fn(), create: vi.fn(), listMessageTemplates: vi.fn() },
+  leadsService: { list: vi.fn(), create: vi.fn(), listMessageTemplates: vi.fn(), findDuplicatePhone: vi.fn() },
 }));
 vi.mock("../../src/services/UsersService", () => ({ usersService: { directory: vi.fn() } }));
 vi.mock("../../src/services/TagsService", () => ({ tagsService: { list: vi.fn() } }));
@@ -75,5 +75,51 @@ describe("F-35 estados da lista", () => {
     expect(await screen.findByText("Não foi possível carregar os leads")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Maria Souza")).toBeTruthy();
+  });
+});
+
+describe("V2: cadastro essencial, telefone e lista", () => {
+  const openForm = async () => {
+    renderApp(<LeadsPage />, { route: "/leads?novo=1" });
+    return screen.findByRole("dialog", { name: "Novo lead" });
+  };
+
+  it("telefone é obrigatório no cadastro e os opcionais ficam sob 'Mais informações'", async () => {
+    const d = await openForm();
+    const more = within(d).getByRole("button", { name: /Mais informações/ });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.change(within(d).getByLabelText(/Nome/), { target: { value: "João" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Criar lead" }));
+    expect(within(d).getByText("Informe o telefone.")).toBeTruthy();
+    expect(leadsService.create).not.toHaveBeenCalled();
+    fireEvent.click(more);
+    expect(within(d).getByLabelText("E-mail")).toBeTruthy();
+  });
+
+  it("avisa que o telefone já existe, com link, sem bloquear; falha da consulta é silenciosa", async () => {
+    vi.mocked(leadsService.findDuplicatePhone).mockResolvedValue({ leadId: "l1", name: "Maria Souza" });
+    const d = await openForm();
+    fireEvent.change(within(d).getByLabelText(/Telefone/), { target: { value: "11987654321" } });
+    const link = await within(d).findByRole("link", { name: "Maria Souza" }, { timeout: 3000 });
+    expect(link.getAttribute("href")).toBe("/leads/l1");
+    expect((within(d).getByRole("button", { name: "Criar lead" }) as HTMLButtonElement).disabled).toBe(false);
+
+    vi.mocked(leadsService.findDuplicatePhone).mockRejectedValue(new ApiError(404, "x"));
+    fireEvent.change(within(d).getByLabelText(/Telefone/), { target: { value: "11911112222" } });
+    await waitFor(() => expect(leadsService.findDuplicatePhone).toHaveBeenCalledWith("11911112222"), { timeout: 3000 });
+    expect(within(d).queryByText(/já está no lead/)).toBeNull();
+    expect(screen.queryByText(/Erro inesperado|Não foi possível/)).toBeNull();
+  });
+
+  it("a lista mostra o próximo passo com 'Atrasado' em texto; 'Mais filtros' conta os ativos", async () => {
+    vi.mocked(leadsService.list).mockResolvedValue(
+      page([makeLead({ nextCadenceStep: { day: 1, channel: "whatsapp", dueDate: "2020-01-01", objective: null } })]),
+    );
+    renderApp(<LeadsPage />, { route: "/leads" });
+    expect(await screen.findByText(/Atrasado: WhatsApp · 01\/01\/2020/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mais filtros" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Origem" }), { target: { value: "google" } });
+    expect(screen.getByRole("button", { name: "Mais filtros (1)" })).toBeTruthy();
+    await waitFor(() => expect(vi.mocked(leadsService.list).mock.calls.at(-1)![0]).toMatchObject({ origin: "google" }));
   });
 });

@@ -74,10 +74,21 @@ describe("LeadsApiRepository — mapeamento do DTO", () => {
       origin: "instagram",
       tags: ["tag-1"],
       lastComment: { text: "Ligou", createdAt: "2026-10-02T13:00:00Z" },
+      nextCadenceStep: null,
       createdAt: "2026-10-01T12:00:00Z",
       updatedAt: "2026-10-02T12:00:00Z",
       lastInteractionAt: null,
     });
+  });
+
+  it("mapeia next_cadence_step e o aviso de telefone duplicado", async () => {
+    mockFetch({ ...LEAD_DTO, next_cadence_step: { day: 3, channel: "whatsapp", due_date: "2026-10-05", objective: null } });
+    const lead = await new LeadsApiRepository().get("lead-1");
+    expect(lead.nextCadenceStep).toEqual({ day: 3, channel: "whatsapp", dueDate: "2026-10-05", objective: null });
+    const fetchMock = mockFetch({ lead_id: "l9", name: "João" });
+    expect(await new LeadsApiRepository().findDuplicatePhone("11912345678")).toEqual({ leadId: "l9", name: "João" });
+    expect(calledUrl(fetchMock).pathname).toBe("/api/v1/leads/duplicate-phone");
+    expect(calledUrl(fetchMock).searchParams.get("phone")).toBe("11912345678");
   });
 
   it("listagem envia os filtros com os nomes que o backend espera", async () => {

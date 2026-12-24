@@ -3,6 +3,7 @@ import type {
   CreateLeadInput,
   CreateLeadMessageTemplateInput,
   DedupeStrategy,
+  DuplicatePhone,
   ImportRowInput,
   ImportSummary,
   Lead,
@@ -54,6 +55,15 @@ export class LeadsMockRepository implements LeadsRepository {
     const lead = mockState.leads.find((l) => l.id === id);
     if (!lead) throw new Error(`Lead ${id} não encontrado.`);
     return lead;
+  }
+
+  async findDuplicatePhone(phone: string): Promise<DuplicatePhone> {
+    await delay(100);
+    const digits = phone.replace(/\D/g, "");
+    const lead = mockState.leads.find(
+      (l) => l.tenantId === mockState.currentTenantId && !!digits && l.phone.replace(/\D/g, "") === digits,
+    );
+    return { leadId: lead?.id ?? null, name: lead?.name ?? null };
   }
 
   async create(input: CreateLeadInput): Promise<Lead> {

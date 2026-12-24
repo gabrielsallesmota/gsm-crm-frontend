@@ -35,7 +35,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding-right: 44px; /* espaço do botão Fechar */
+  padding-right: 96px; /* espaço do botão Fechar */
 }
 
 .headerText {
@@ -80,13 +80,15 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 40px;
+  min-width: 44px;
   height: 40px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   z-index: var(--z-base);
   cursor: pointer;
 }
@@ -458,8 +460,11 @@
 
 .taskCheck {
   flex: none;
-  width: 32px;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  min-height: 32px;
   margin: -4px 0 -4px -6px;
   background: transparent;
   border: none;
@@ -670,11 +675,70 @@
 }
 
 .sensitiveMeta {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .sensitiveActions {
   display: flex;
   gap: 6px;
+}
+
+.taskCheckText {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* ---- próximo passo ---- */
+.stepText {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-md);
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.stepMeta {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+/* ---- abas ---- */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: var(--heading);
+  border-bottom-color: var(--accent);
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .drawer {
+    width: 100%;
+    border-left: 0;
+  }
+
+  :global(:root[data-ui="v2"]) .actionBtn {
+    min-height: 44px;
+  }
 }

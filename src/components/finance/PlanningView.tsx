@@ -278,7 +278,7 @@ function BudgetsSection({
       {budgets.data && lines.length === 0 && <p className={styles.empty}>Este perfil não tem categorias de despesa.</p>}
       {lines.length > 0 && (
         <div className={styles.tableWrap} role="region" aria-label="Orçamento do mês" tabIndex={0}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Categoria</th>
@@ -293,11 +293,11 @@ function BudgetsSection({
                 const tone = budgetTone(l.usedRatio);
                 return (
                   <tr key={l.categoryId}>
-                    <td>
+                    <td data-primary>
                       <span className={styles.dot} style={{ background: l.color }} aria-hidden="true" /> {l.name}
                       {l.rollover && <span className={styles.listMeta}> · sobra passa adiante</span>}
                     </td>
-                    <td className={styles.num}>
+                    <td data-label="Orçamento" className={styles.num}>
                       <BudgetInput
                         label={`Orçamento de ${l.name}`}
                         cents={l.budgetCents}
@@ -305,14 +305,14 @@ function BudgetsSection({
                         onSave={(v) => save(l.categoryId, v)}
                       />
                     </td>
-                    <td className={styles.num}>{formatCents(l.spentCents)}</td>
-                    <td className={styles.num}>
+                    <td data-label="Gasto" className={styles.num}>{formatCents(l.spentCents)}</td>
+                    <td data-label="Disponível" className={styles.num}>
                       {l.availableCents === null ? "—" : formatCents(l.availableCents)}
                       {l.carryCents > 0 && (
                         <span className={styles.listMeta}> (+{formatCents(l.carryCents)} da sobra)</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Uso">
                       {l.usedRatio === null ? (
                         "—"
                       ) : (

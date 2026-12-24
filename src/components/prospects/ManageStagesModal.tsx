@@ -191,7 +191,7 @@ export function ManageStagesModal({
                 </button>
               </div>
               <div className={styles.row} style={{ flexWrap: "wrap", marginTop: 4 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--fs-xs)" }}>
                   <input
                     type="checkbox"
                     checked={stage.isWon}
@@ -199,7 +199,7 @@ export function ManageStagesModal({
                   />
                   <span>Ganho</span>
                 </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--fs-xs)" }}>
                   <input
                     type="checkbox"
                     checked={stage.isLost}
@@ -208,7 +208,7 @@ export function ManageStagesModal({
                   <span>Perdido</span>
                 </label>
                 <label
-                  style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}
+                  style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--fs-xs)" }}
                   title='Estágio de entrada do funil — prospects criados aqui ficam sem P0 até confirmar o primeiro contato'
                 >
                   <input

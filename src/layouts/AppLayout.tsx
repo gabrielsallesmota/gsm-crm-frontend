@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "../constants/routes";
 import { useAuth } from "../hooks/useAuth";
@@ -15,6 +15,7 @@ import { roleLabel as labelForRole } from "../auth/permissions";
 import { activeNavTarget, navSections } from "./navigation";
 import { DEFAULT_BRAND } from "../config/brand";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { SupportBanner } from "../components/common/SupportBanner";
 import { CompleteProfileModal } from "../components/common/CompleteProfileModal";
 import styles from "./AppLayout.module.css";
@@ -45,6 +46,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
   // que abre/fecha nem é renderizado (`.menuToggle` some via CSS).
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const online = useOnlineStatus();
+  // Barra inferior (V2, celular): os destinos do dia a dia; o resto continua no menu ("Mais").
+  // Sai das mesmas seções do menu, então respeita papel e features.
+  const narrow = useMediaQuery("(max-width: 900px)");
+  const showBottomNav = narrow && document.documentElement.dataset.ui === "v2";
+  const bottomItems = [ROUTES.dashboard, ROUTES.pipeline, ROUTES.leads]
+    .map((to) => sections.flatMap((s) => s.items).find((i) => i.to === to))
+    .filter((i) => i !== undefined);
+  const canCreateLead = bottomItems.some((i) => i.to === ROUTES.leads);
   const [query, setQuery] = useState("");
 
   // Busca global (Etapa 4): Enter leva para Leads já filtrado.
@@ -227,6 +236,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
         <div className={styles.main}>
           <header className={styles.topbar}>
+            {!showBottomNav && (
             <button
               type="button"
               className={styles.menuToggle}
@@ -237,6 +247,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             >
               <NavIcon name="menu" size={19} />
             </button>
+            )}
             <form role="search" className={styles.searchForm} onSubmit={handleSearch}>
               <label htmlFor="busca-global" className="sr-only">
                 Buscar leads
@@ -297,14 +308,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
               )}
               {!isDemoMode && <NotificationBell />}
               <ThemeToggle />
-              <button
-                type="button"
-                className={styles.newLeadBtn}
-                onClick={() => navigate(`${ROUTES.leads}?novo=1`)}
-                aria-label="Novo lead"
-              >
-                + Lead
-              </button>
+              {/* Uma ação principal por tela: em Leads o botão é o da própria página. */}
+              {!showBottomNav && location.pathname !== ROUTES.leads && (
+                <button
+                  type="button"
+                  className={styles.newLeadBtn}
+                  onClick={() => navigate(`${ROUTES.leads}?novo=1`)}
+                  aria-label="Novo lead"
+                >
+                  + Lead
+                </button>
+              )}
             </div>
           </header>
 
@@ -315,6 +329,34 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
+
+      {showBottomNav && (
+        <nav className={styles.bottomNav} aria-label="Atalhos">
+          {bottomItems.map((item, index) => (
+            <Fragment key={item.to}>
+              {index === 2 && canCreateLead && (
+                <Link to={`${ROUTES.leads}?novo=1`} className={styles.bottomNew}>
+                  <span aria-hidden="true">+</span>
+                  Novo lead
+                </Link>
+              )}
+              <Link to={item.to} aria-current={item.to === activeTo ? "page" : undefined}>
+                <NavIcon name={item.icon} />
+                {item.to === ROUTES.pipeline ? "Funil" : item.label}
+              </Link>
+            </Fragment>
+          ))}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-controls="app-sidebar"
+            aria-expanded={mobileNavOpen}
+          >
+            <NavIcon name="menu" />
+            Mais
+          </button>
+        </nav>
+      )}
 
       <CompleteProfileModal />
       <ToastHost />

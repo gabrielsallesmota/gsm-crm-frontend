@@ -213,7 +213,7 @@ export function EntriesView({
 
       {!error && (
         <div className={styles.tableWrap} role="region" aria-label="Lançamentos" tabIndex={0}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Data</th>
@@ -235,13 +235,13 @@ export function EntriesView({
                     if (!(ev.target as HTMLElement).closest("button")) setSelected(e);
                   }}
                 >
-                  <td>
+                  <td data-label="Data">
                     {fmtDate(e.entryDate)}
                     {e.dueDate && e.dueDate !== e.entryDate && (
                       <div className={styles.listMeta}>vence {fmtDate(e.dueDate)}</div>
                     )}
                   </td>
-                  <td>
+                  <td data-primary>
                     <button
                       type="button"
                       className={styles.descButton}
@@ -259,19 +259,19 @@ export function EntriesView({
                       {e.tags.length > 0 ? ` · ${e.tags.map((t) => `#${t}`).join(" ")}` : ""}
                     </div>
                   </td>
-                  <td>{e.categoryId ? (names.get(e.categoryId) ?? "—") : "—"}</td>
-                  <td>{profileNames.get(e.profileId) ?? "—"}</td>
-                  <td>
+                  <td data-label="Categoria">{e.categoryId ? (names.get(e.categoryId) ?? "—") : "—"}</td>
+                  <td data-label="PF/PJ">{profileNames.get(e.profileId) ?? "—"}</td>
+                  <td data-label="Situação">
                     <Badge label={STATUS_LABEL[e.status]} color={STATUS_TONE[e.status].color} bg={STATUS_TONE[e.status].bg} />
                   </td>
-                  <td className={styles.num}>
+                  <td data-label="Valor" className={styles.num}>
                     <strong className={e.kind === "income" ? styles.positive : styles.negative}>
                       {e.kind === "income" ? "+" : "-"}
                       {formatCents(e.amountCents)}
                     </strong>
                     <div className={styles.listMeta}>{KIND_LABEL[e.kind]}</div>
                   </td>
-                  <td className={styles.actionsCol}>
+                  <td data-actions className={styles.actionsCol}>
                     <div className={styles.rowActions}>
                       {e.invoiceRef ? (
                         <Button onClick={() => navigate("/financeiro?aba=cartoes")} aria-label={`Ver fatura de ${e.description}`}>

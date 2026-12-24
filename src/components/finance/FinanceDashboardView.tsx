@@ -592,7 +592,7 @@ function OverviewPanel({ overview }: { overview: FinanceOverview }) {
         {formatCents(overview.positions.netCents)}
       </p>
       <div className={styles.tableWrap} role="region" aria-label="Perfis lado a lado" tabIndex={0}>
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <caption className="sr-only">Resultado do mês por perfil</caption>
           <thead>
             <tr>
@@ -606,11 +606,11 @@ function OverviewPanel({ overview }: { overview: FinanceOverview }) {
           <tbody>
             {overview.profiles.map((p) => (
               <tr key={p.profileId}>
-                <td>{p.name}</td>
-                <td className={styles.num}>{formatCents(p.incomeCents)}</td>
-                <td className={styles.num}>{formatCents(p.expenseCents)}</td>
-                <td className={styles.num}>{formatCents(p.resultCents)}</td>
-                <td className={styles.num}>{formatCents(p.liquidCents)}</td>
+                <td data-primary>{p.name}</td>
+                <td data-label="Receitas" className={styles.num}>{formatCents(p.incomeCents)}</td>
+                <td data-label="Despesas" className={styles.num}>{formatCents(p.expenseCents)}</td>
+                <td data-label="Resultado" className={styles.num}>{formatCents(p.resultCents)}</td>
+                <td data-label="Saldo das contas" className={styles.num}>{formatCents(p.liquidCents)}</td>
               </tr>
             ))}
           </tbody>

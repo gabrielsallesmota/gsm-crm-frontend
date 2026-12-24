@@ -36,7 +36,7 @@
 }
 
 .meta {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted-2);
   margin-top: 4px;
   text-transform: capitalize;
@@ -157,7 +157,7 @@
 }
 
 .providerText span {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -170,4 +170,9 @@
   .providerGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

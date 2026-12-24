@@ -9,6 +9,7 @@ import { useSdrCampaignRun } from "../hooks/useSdrCampaignRun";
 import { useSdrRunJobs } from "../hooks/useSdrRunJobs";
 import { useToast } from "../hooks/useToast";
 import { SDR_RUN_MODE_LABEL, SDR_RUN_STATUS_LABEL, type SdrRunStatus } from "../types/sdr";
+import { SdrSubNav } from "../components/sdr/SdrSubNav";
 import styles from "./SdrPages.module.css";
 
 const STATUS_COLOR: Record<SdrRunStatus, { color: string; bg: string }> = {
@@ -75,6 +76,7 @@ export function SdrCampaignRunPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <Button onClick={() => navigate(ROUTES.sdrCampanhaEditar(campaignId ?? ""))}>
@@ -129,7 +131,7 @@ export function SdrCampaignRunPage() {
         <p className={styles.pageSubtitle} style={{ marginTop: 10 }}>
           {run.currentStage ?? "—"}
         </p>
-        <div className={styles.locationRow} style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+        <div className={styles.statsRow}>
           <div>
             <span className={styles.fieldLabel} style={{ marginTop: 0 }}>
               Encontrados
@@ -163,7 +165,7 @@ export function SdrCampaignRunPage() {
         <p className={styles.pageSubtitle}>Pausado em {fmtDateTime(run.pausedAt)}</p>
         <p className={styles.pageSubtitle}>Finalizado em {fmtDateTime(run.finishedAt)}</p>
         {run.maxProviderCalls !== null && (
-          <p className={styles.pageSubtitle}>Teto de chamadas ao provider: {run.maxProviderCalls}</p>
+          <p className={styles.pageSubtitle}>Teto de chamadas ao provider (serviço de busca): {run.maxProviderCalls}</p>
         )}
       </div>
 

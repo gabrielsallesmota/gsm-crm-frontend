@@ -73,7 +73,8 @@ function TaskRow({ task, onToggle }: { task: Task; onToggle: (task: Task) => voi
         onClick={() => onToggle(task)}
         aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}
       >
-        {task.done ? "☑" : "☐"}
+        <span aria-hidden="true">{task.done ? "☑" : "☐"}</span>
+        <span className={styles.taskCheckText}>{task.done ? "Reabrir" : "Concluir"}</span>
       </button>
       <div className={styles.taskBody}>
         <div className={task.done ? styles.taskDone : undefined}>{task.title}</div>

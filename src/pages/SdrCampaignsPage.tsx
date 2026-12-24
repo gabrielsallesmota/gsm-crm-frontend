@@ -58,6 +58,7 @@ export function SdrCampaignsPage() {
 
   return (
     <div>
+      <SdrSubNav />
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Campanhas de prospecção</h1>
@@ -72,8 +73,6 @@ export function SdrCampaignsPage() {
         </Button>
       </div>
 
-      <SdrSubNav />
-
       {error && <EmptyState title="Não foi possível carregar as campanhas" message={error.message} />}
 
       {!error && !loading && campaigns && campaigns.length === 0 && (
@@ -85,7 +84,7 @@ export function SdrCampaignsPage() {
 
       {!error && campaigns && campaigns.length > 0 && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Nome</th>
@@ -104,19 +103,19 @@ export function SdrCampaignsPage() {
                   className={styles.row}
                   onClick={() => navigate(ROUTES.sdrCampanhaEditar(c.id))}
                 >
-                  <td>{c.name}</td>
-                  <td>{c.niche}</td>
-                  <td>
+                  <td data-primary>{c.name}</td>
+                  <td data-label="Nicho">{c.niche}</td>
+                  <td data-label="Localidades">
                     {c.locations
                       .map((l) => l.city ?? l.state ?? l.country ?? l.locality)
                       .filter(Boolean)
                       .join(", ") || "—"}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <Badge label={SDR_CAMPAIGN_STATUS_LABEL[c.status]} {...STATUS_COLOR[c.status]} />
                   </td>
-                  <td>{c.targetQuantity || "—"}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
+                  <td data-label="Alvo">{c.targetQuantity || "—"}</td>
+                  <td data-actions onClick={(e) => e.stopPropagation()}>
                     <Button
                       onClick={() => {
                         setSelectedMode("find_new");
@@ -126,7 +125,7 @@ export function SdrCampaignsPage() {
                       Iniciar garimpo
                     </Button>
                   </td>
-                  <td className={styles.chevron}>›</td>
+                  <td className={`${styles.chevron} gsm-only-wide`}>›</td>
                 </tr>
               ))}
             </tbody>

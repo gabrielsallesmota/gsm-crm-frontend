@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
 import {
   useEditableResource,
   useMyNotificationPreferences,
@@ -35,6 +36,7 @@ export function MyNotificationsPage() {
   const { user } = useAuth();
   usePageTitle("Minhas notificações");
   const [tab, setTab] = useState<Tab>("prefs");
+  const tabsRef = useScrollActiveTab<HTMLDivElement>(tab);
   const prefsState = useMyNotificationPreferences();
   const settingsState = useNotificationSettings();
   const { value: prefs, setValue: setPrefs, epoch } = useEditableResource(prefsState);
@@ -70,7 +72,7 @@ export function MyNotificationsPage() {
       <ResourceGate state={gateState} value={prefs && settingsState.data && role ? prefs : null}>
         {(current) => (
           <>
-            <div className={styles.tabs} role="tablist">
+            <div ref={tabsRef} className={styles.tabs} role="tablist">
               {TABS.map((t) => (
                 <button
                   key={t.id}

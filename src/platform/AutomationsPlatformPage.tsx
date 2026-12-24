@@ -165,7 +165,7 @@ function CatalogTab({
       )}
       {loading && definitions.length === 0 && <p className={styles.muted}>Carregando…</p>}
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <thead>
             <tr>
               <th>Definição</th>
@@ -178,20 +178,20 @@ function CatalogTab({
           <tbody>
             {definitions.map((d) => (
               <tr key={d.id}>
-                <td>
+                <td data-primary>
                   <strong>{d.name}</strong>
                   <div className={styles.muted}>
                     {d.key} · v{d.version}
                   </div>
                 </td>
-                <td>
+                <td data-label="Status">
                   <span className={`${styles.pill} ${d.status === "active" ? styles.pillActive : styles.pillNeutral}`}>
                     {DEFINITION_STATUS[d.status]}
                   </span>
                 </td>
-                <td>{d.trigger_kinds.join(", ")}</td>
-                <td>{d.action_scopes.join(", ") || "—"}</td>
-                <td>
+                <td data-label="Gatilhos">{d.trigger_kinds.join(", ")}</td>
+                <td data-label="Ações permitidas">{d.action_scopes.join(", ") || "—"}</td>
+                <td data-actions>
                   <Button variant="ghost" onClick={() => setEditing(d)}>
                     Editar
                   </Button>
@@ -591,7 +591,7 @@ function WorkflowsTab({
         </div>
       </section>
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <thead>
             <tr>
               <th>Workflow</th>
@@ -605,26 +605,26 @@ function WorkflowsTab({
           <tbody>
             {bindings.map((b) => (
               <tr key={b.id}>
-                <td>
+                <td data-primary>
                   <strong>{b.label || names.get(b.definition_id) || b.definition_id}</strong>
                   <div className={styles.muted}>
                     {b.shared ? "Compartilhado" : `Dedicado · ${b.dedicated_tenant_id}`} ·{" "}
                     {b.webhook_url}
                   </div>
                 </td>
-                <td>{b.environment === "production" ? "Produção" : "QA"}</td>
-                <td>
+                <td data-label="Ambiente">{b.environment === "production" ? "Produção" : "QA"}</td>
+                <td data-label="Status">
                   <span className={`${styles.pill} ${b.status === "active" ? styles.pillActive : styles.pillNeutral}`}>
                     {BINDING_STATUS[b.status]}
                   </span>
                 </td>
-                <td>{b.secret_hint}</td>
-                <td>
+                <td data-label="Segredo">{b.secret_hint}</td>
+                <td data-label="Último teste">
                   {b.last_test_at
                     ? `${b.last_test_ok ? "ok" : "falhou"} · ${formatDateTime(b.last_test_at)}`
                     : "—"}
                 </td>
-                <td>
+                <td data-actions>
                   {b.status !== "retired" && (
                     <div className={styles.actions}>
                       <Button variant="ghost" onClick={() => void act(b, "test")}>
@@ -1056,13 +1056,14 @@ function InstancePanel({
       )}
 
       <h3 className={styles.subTitle}>Franquias</h3>
-      <table className={styles.table}>
+      <table className={`${styles.table} gsm-cards`}>
         <tbody>
           {quotas.map((q, i) => (
             <tr key={`${q.metric}:${q.period}:${i}`}>
-              <td>
+              <td data-label="Métrica">
                 <select
                   className={styles.select}
+                  aria-label={`Métrica da franquia ${i + 1}`}
                   value={q.metric}
                   onChange={(e) =>
                     setQuotas(quotas.map((x, j) => (j === i ? { ...x, metric: e.target.value as UsageMetric } : x)))
@@ -1075,9 +1076,10 @@ function InstancePanel({
                   ))}
                 </select>
               </td>
-              <td>
+              <td data-label="Período">
                 <select
                   className={styles.select}
+                  aria-label={`Período da franquia ${i + 1}`}
                   value={q.period}
                   onChange={(e) =>
                     setQuotas(quotas.map((x, j) => (j === i ? { ...x, period: e.target.value as UsagePeriod } : x)))
@@ -1088,9 +1090,10 @@ function InstancePanel({
                   <option value="day">dia</option>
                 </select>
               </td>
-              <td>
+              <td data-label="Limite">
                 <input
                   className={styles.input}
+                  aria-label={`Limite da franquia ${i + 1}`}
                   type="number"
                   min={0}
                   value={q.limit}
@@ -1099,9 +1102,10 @@ function InstancePanel({
                   }
                 />
               </td>
-              <td>
+              <td data-label="Ao esgotar">
                 <select
                   className={styles.select}
+                  aria-label={`Ao esgotar a franquia ${i + 1}`}
                   value={q.on_exceed}
                   onChange={(e) =>
                     setQuotas(quotas.map((x, j) => (j === i ? { ...x, on_exceed: e.target.value as OnExceed } : x)))
@@ -1112,7 +1116,7 @@ function InstancePanel({
                   <option value="allow_and_flag">Ao esgotar: permitir e sinalizar</option>
                 </select>
               </td>
-              <td>
+              <td data-actions>
                 <Button variant="ghost" onClick={() => setQuotas(quotas.filter((_, j) => j !== i))}>
                   Remover
                 </Button>
@@ -1188,7 +1192,7 @@ function PlatformRuns({ tenantId, instanceId }: { tenantId: string; instanceId: 
     return <p className={styles.muted}>Nenhuma execução ainda.</p>;
   return (
     <div className={styles.tableWrap}>
-      <table className={styles.table}>
+      <table className={`${styles.table} gsm-cards`}>
         <thead>
           <tr>
             <th>Quando</th>
@@ -1203,17 +1207,17 @@ function PlatformRuns({ tenantId, instanceId }: { tenantId: string; instanceId: 
         <tbody>
           {runs.data.map((r) => (
             <tr key={r.id}>
-              <td>{formatDateTime(r.created_at)}</td>
-              <td>{r.event_type ?? r.trigger}</td>
-              <td>{RUN_STATUS_LABELS[r.status]}</td>
-              <td>
+              <td data-primary>{formatDateTime(r.created_at)}</td>
+              <td data-label="Origem">{r.event_type ?? r.trigger}</td>
+              <td data-label="Status">{RUN_STATUS_LABELS[r.status]}</td>
+              <td data-label="Tentativas">
                 {r.attempts_detail
                   .map((a) => `${a.outcome}${a.status_code ? ` ${a.status_code}` : ""}`)
                   .join(" → ") || "—"}
               </td>
-              <td>{r.n8n_execution_id ?? "—"}</td>
-              <td>{r.actions.map((a) => `${a.type}: ${a.outcome}`).join(", ") || "—"}</td>
-              <td>{r.error_code ?? "—"}</td>
+              <td data-label="n8n">{r.n8n_execution_id ?? "—"}</td>
+              <td data-label="Ações">{r.actions.map((a) => `${a.type}: ${a.outcome}`).join(", ") || "—"}</td>
+              <td data-label="Erro">{r.error_code ?? "—"}</td>
             </tr>
           ))}
         </tbody>

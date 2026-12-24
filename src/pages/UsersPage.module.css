@@ -25,7 +25,7 @@
 }
 
 .hint {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted-2);
   margin: 0 0 20px;
   max-width: 560px;
@@ -83,12 +83,12 @@
 }
 
 .email {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .team {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -148,4 +148,35 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.availability {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.name,
+.email {
+  overflow-wrap: anywhere;
+}
+
+/* V2: pessoa desativada se distingue pelo selo e pelo fundo, sem perder contraste. */
+:global(:root[data-ui="v2"]) .rowMuted {
+  opacity: 1;
+  background: var(--card-bg-alt);
+}
+
+@media (max-width: 640px) {
+  :global(:root[data-ui="v2"]) .info {
+    flex-basis: calc(100% - 52px);
+  }
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .linkBtn,
+  :global(:root[data-ui="v2"]) .availability {
+    min-height: var(--tap);
+  }
 }

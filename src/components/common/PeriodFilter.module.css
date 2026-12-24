@@ -28,7 +28,7 @@
   border: none;
   border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   padding: 6px 12px;
   cursor: pointer;
@@ -63,12 +63,12 @@
   border-radius: var(--radius-input);
   color: var(--text);
   padding: 6px 9px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .dateSeparator {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .clearBtn {
@@ -76,7 +76,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   padding: 6px 12px;
   cursor: pointer;
 }

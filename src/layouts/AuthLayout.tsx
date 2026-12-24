@@ -3,9 +3,12 @@ import { copyright, DEFAULT_BRAND } from "../config/brand";
 import styles from "./AuthLayout.module.css";
 
 export function AuthLayout({ children }: { children: ReactNode }) {
+  // V2: só o painel da marca usa a paleta escura do trilho; o lado do formulário segue o tema.
+  // V1 (`?ui=v1`): a tela inteira continua escura.
+  const v2 = document.documentElement.dataset.ui === "v2";
   return (
-    <div className={`${styles.shell} theme-dark`}>
-      <div className={styles.panel}>
+    <div className={v2 ? styles.shell : `${styles.shell} theme-dark`}>
+      <div className={v2 ? `${styles.panel} theme-dark` : styles.panel}>
         <div className={styles.glow} />
         <div className={styles.logo}>
           &lt;{DEFAULT_BRAND.logoMark} <span className={styles.logoAccent}>/&gt;</span>

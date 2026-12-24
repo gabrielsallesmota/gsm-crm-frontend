@@ -44,7 +44,7 @@
 }
 
 .seq {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-weight: 600;
 }
@@ -82,7 +82,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   padding: 5px 10px;
   cursor: pointer;
 }
@@ -92,7 +92,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   padding: 4px 10px;
 }
 
@@ -101,7 +101,7 @@
 }
 
 .sectionTitle {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -133,7 +133,7 @@
 }
 
 .fieldLabel {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   margin-bottom: 3px;
 }
@@ -157,7 +157,7 @@
   border-radius: 6px;
   color: var(--text);
   padding: 5px 7px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -208,13 +208,13 @@
 }
 
 .commentAuthor {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text);
 }
 
 .commentDate {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted-2);
 }
 
@@ -223,7 +223,7 @@
   border: 1px solid var(--danger-border);
   border-radius: 10px;
   padding: 12px 14px;
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
   margin-bottom: 14px;
   line-height: 1.5;

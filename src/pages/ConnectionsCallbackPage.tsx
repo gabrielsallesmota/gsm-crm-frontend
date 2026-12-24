@@ -84,12 +84,12 @@ export function ConnectionsCallbackPage() {
     };
   }, [search]);
 
-  const label = provider ? PROVIDER_LABEL[provider] : "da sua conta";
+  const label = provider ? PROVIDER_LABEL[provider] : null;
 
   return (
     <div>
       <header className={styles.header}>
-        <h1 className={styles.title}>Conectando {label.startsWith("da") ? label : `sua conta ${label}`}</h1>
+        <h1 className={styles.title}>Conectando sua conta{label ? ` ${label}` : ""}</h1>
       </header>
       {view.kind === "working" && <SkeletonRows rows={2} label="Concluindo a conexão" />}
       {view.kind === "error" && (
@@ -105,7 +105,7 @@ export function ConnectionsCallbackPage() {
       {view.kind === "done" && (
         <>
           <p className={`${local.notice} ${local.success}`} role="status">
-            Conta {view.result.connection.accountEmail ?? label} conectada.
+            Conta {view.result.connection.accountEmail ?? label ?? ""} conectada.
           </p>
           {view.result.missingFeatures.length > 0 && (
             <p className={`${local.notice} ${local.caution}`} role="alert">

@@ -360,7 +360,7 @@ function CardDetail({
             <p className={styles.empty}>Nenhuma compra nesta fatura.</p>
           ) : (
             <div className={styles.tableWrap} role="region" aria-label="Compras da fatura" tabIndex={0}>
-              <table className={styles.table}>
+              <table className={`${styles.table} gsm-cards`}>
                 <thead>
                   <tr>
                     <th>Data</th>
@@ -374,12 +374,12 @@ function CardDetail({
                 <tbody>
                   {detail.data.entries.map((e) => (
                     <tr key={e.id}>
-                      <td>{fmtDate(e.entryDate)}</td>
-                      <td>{e.description}</td>
-                      <td>{e.isRefund ? "estorno" : e.installmentNo ? `${e.installmentNo}/${e.installmentTotal}` : "à vista"}</td>
-                      <td>{e.paidAt ? "Paga" : "Em aberto"}</td>
-                      <td className={styles.num}>{e.isRefund ? "−" : ""}{formatCents(e.amountCents)}</td>
-                      <td>
+                      <td data-label="Data">{fmtDate(e.entryDate)}</td>
+                      <td data-primary>{e.description}</td>
+                      <td data-label="Parcela">{e.isRefund ? "estorno" : e.installmentNo ? `${e.installmentNo}/${e.installmentTotal}` : "à vista"}</td>
+                      <td data-label="Situação">{e.paidAt ? "Paga" : "Em aberto"}</td>
+                      <td data-label="Valor" className={styles.num}>{e.isRefund ? "−" : ""}{formatCents(e.amountCents)}</td>
+                      <td data-actions>
                         <div className={styles.rowActions}>
                           {!e.isRefund && (
                             <Button onClick={() => setEditingEntry(e)} aria-label={`Editar compra ${e.description}`}>

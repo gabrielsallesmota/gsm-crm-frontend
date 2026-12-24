@@ -44,8 +44,8 @@ describe("navegação (cenários A, C e D)", () => {
     assert.deepEqual(
       sections[0]!.items.map((i) => i.label),
       [
-        "Dashboard",
-        "Pipeline",
+        "Início",
+        "Funil de vendas",
         "Leads",
         "Clientes",
         "Tarefas",

@@ -1,4 +1,5 @@
-import { NavLink, Navigate, Outlet, Link } from "react-router-dom";
+import { NavLink, Navigate, Outlet, Link, useLocation } from "react-router-dom";
+import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
 import { useAuth } from "../hooks/useAuth";
 import { ROUTES } from "../constants/routes";
 import { can } from "../auth/permissions";
@@ -27,6 +28,8 @@ const NAV = [
  */
 export function PlatformLayout() {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  const navRef = useScrollActiveTab<HTMLElement>(pathname);
   if (loading) return null;
   if (!user) return <Navigate to={ROUTES.login} replace />;
   if (user.mustChangePassword) return <Navigate to={ROUTES.forcedPasswordChange} replace />;
@@ -58,7 +61,7 @@ export function PlatformLayout() {
           <span>&lt;GSM /&gt;</span>
           <span className={styles.brandBadge}>Control Plane</span>
         </div>
-        <nav className={styles.nav} aria-label="Plataforma">
+        <nav ref={navRef} className={styles.nav} aria-label="Plataforma">
           {NAV.map((item) => (
             <NavLink
               key={item.to}

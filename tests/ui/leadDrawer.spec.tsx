@@ -96,6 +96,8 @@ function open(props: Props = {}, options: Parameters<typeof renderApp>[1] = {}) 
 }
 
 const dialog = () => screen.getByRole("dialog", { name: "Lead Maria Souza" });
+/** Tarefas e Dados ficam em abas (Histórico é a padrão). */
+const openTab = (name: "Histórico" | "Tarefas" | "Dados") => fireEvent.click(screen.getByRole("tab", { name }));
 
 // ---------------------------------------------------------------------------------------------
 describe("F-13 abertura, fechamento e carregamento", () => {
@@ -434,6 +436,7 @@ describe("F-18 tarefas do lead", () => {
     tasks.list.mockResolvedValue(page([makeTask({ done: true })])); // o que o servidor devolve DEPOIS de concluir
     tasks.update.mockResolvedValue(makeTask({ done: true }));
     open();
+    openTab("Tarefas");
     fireEvent.click(await screen.findByRole("button", { name: "Concluir tarefa" }));
     await waitFor(() => expect(tasks.update).toHaveBeenCalledWith("task1", { done: true }));
     await waitFor(() => expect(tasks.list.mock.calls.length).toBeGreaterThanOrEqual(2));
@@ -445,6 +448,7 @@ describe("F-18 tarefas do lead", () => {
     tasks.list.mockResolvedValue(page([makeTask()]));
     tasks.update.mockRejectedValue(new ApiError(500, "x"));
     open();
+    openTab("Tarefas");
     fireEvent.click(await screen.findByRole("button", { name: "Concluir tarefa" }));
     expect(await screen.findByText(/Erro inesperado no servidor/)).toBeTruthy();
   });
@@ -452,6 +456,7 @@ describe("F-18 tarefas do lead", () => {
   it("'+ Nova tarefa' abre o formulário já vinculado ao lead e cria a tarefa", async () => {
     tasks.create.mockResolvedValue(makeTask());
     open();
+    openTab("Tarefas");
     fireEvent.click(await screen.findByRole("button", { name: "+ Nova tarefa" }));
     const modal = await screen.findByRole("dialog", { name: "Nova tarefa" });
     expect(within(modal).getByText("Maria Souza")).toBeTruthy();
@@ -523,6 +528,7 @@ describe("F-19 comentários e timeline", () => {
 describe("F-20 exclusão", () => {
   it("pede confirmação citando o lead; cancelar não exclui", async () => {
     open();
+    openTab("Dados");
     fireEvent.click(screen.getByRole("button", { name: "Excluir lead" }));
     const confirm = await screen.findByRole("dialog", { name: "Excluir lead?" });
     expect(within(confirm).getByText(/"Maria Souza" e o histórico dele/)).toBeTruthy();
@@ -535,6 +541,7 @@ describe("F-20 exclusão", () => {
   it("confirmar exclui, avisa, notifica o pai e fecha o painel", async () => {
     api.delete.mockResolvedValue(undefined);
     const { onDeleted, onClose } = open();
+    openTab("Dados");
     fireEvent.click(screen.getByRole("button", { name: "Excluir lead" }));
     const confirm = await screen.findByRole("dialog", { name: "Excluir lead?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Excluir" }));
@@ -547,6 +554,7 @@ describe("F-20 exclusão", () => {
   it("erro na exclusão: toast e o diálogo permanece (nada fechado)", async () => {
     api.delete.mockRejectedValue(new ApiError(403, "Você só pode acessar os próprios leads"));
     const { onDeleted } = open();
+    openTab("Dados");
     fireEvent.click(screen.getByRole("button", { name: "Excluir lead" }));
     const confirm = await screen.findByRole("dialog", { name: "Excluir lead?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Excluir" }));
@@ -558,6 +566,7 @@ describe("F-20 exclusão", () => {
   it("diálogo empilhado: Esc fecha SÓ a confirmação, não o painel", async () => {
     const onClose = vi.fn();
     open({ onClose });
+    openTab("Dados");
     fireEvent.click(screen.getByRole("button", { name: "Excluir lead" }));
     await screen.findByRole("dialog", { name: "Excluir lead?" });
     fireEvent.keyDown(document, { key: "Escape" });
@@ -663,5 +672,50 @@ describe("permissões e sessão de suporte no painel (apenas UI; o backend é a 
     await waitFor(() => expect(select.disabled).toBe(true));
     expect(api.move).toHaveBeenCalledTimes(1);
     await act(async () => resolve(makeLead({ stageId: "s-contato" })));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe("V2: próximo passo, abas e Desfazer", () => {
+  it("mostra o próximo passo da cadência com atraso em texto; sem nada, 'Sem próximo passo'", async () => {
+    const view = open({
+      lead: makeLead({ nextCadenceStep: { day: 2, channel: "ligacao", dueDate: "2020-01-02", objective: "Retornar" } }),
+    });
+    const region = () => screen.getByRole("region", { name: "Próximo passo" });
+    expect(within(region()).getByText("Ligação: Retornar")).toBeTruthy();
+    expect(within(region()).getByText(/Atrasado · 02\/01\/2020/)).toBeTruthy();
+    view.unmount();
+    open();
+    expect(await within(region()).findByText("Sem próximo passo")).toBeTruthy();
+  });
+
+  it("abas: Histórico é a padrão; setas, Home e End trocam a aba e levam o foco", async () => {
+    open();
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect(tab("Histórico").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(tab("Histórico"), { key: "ArrowRight" });
+    expect(tab("Tarefas").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tab("Tarefas"));
+    fireEvent.keyDown(tab("Tarefas"), { key: "End" });
+    expect(screen.getByRole("tabpanel").id).toBe(tab("Dados").getAttribute("aria-controls"));
+    fireEvent.keyDown(tab("Dados"), { key: "ArrowRight" });
+    expect(tab("Histórico").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("mover entre etapas em andamento oferece Desfazer, que volta à etapa anterior", async () => {
+    api.move.mockResolvedValue(makeLead({ stageId: "s-contato" }));
+    open();
+    fireEvent.change(screen.getByLabelText("Etapa"), { target: { value: "s-contato" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(api.move).toHaveBeenLastCalledWith("l1", "s-novo"));
+    expect(await screen.findByText("Movimento desfeito")).toBeTruthy();
+  });
+
+  it("ganho não oferece Desfazer", async () => {
+    api.move.mockResolvedValue(makeLead({ stageId: "s-ganho" }));
+    open();
+    fireEvent.change(screen.getByLabelText("Etapa"), { target: { value: "s-ganho" } });
+    expect(await screen.findByText("Negócio marcado como ganho")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
   });
 });

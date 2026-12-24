@@ -20,7 +20,7 @@ export function OwnerRanking({ owners, team }: { owners: OwnerStat[]; team: Dire
         aria-label="Tabela de resultados por responsável"
         tabIndex={0}
       >
-        <table className={styles.table}>
+        <table className={`${styles.table} gsm-cards`}>
           <thead>
             <tr>
               <th scope="col">Responsável</th>
@@ -44,14 +44,14 @@ export function OwnerRanking({ owners, team }: { owners: OwnerStat[]; team: Dire
           <tbody>
             {owners.map((o) => (
               <tr key={o.ownerId ?? "sem-dono"}>
-                <th scope="row" className={styles.name}>
+                <th scope="row" data-primary className={styles.name}>
                   {o.ownerId ? (names.get(o.ownerId) ?? "Ex-membro da equipe") : "Sem responsável"}
                 </th>
-                <td className={styles.num}>{o.total}</td>
-                <td className={styles.num}>{o.open}</td>
-                <td className={styles.num}>{o.closed}</td>
-                <td className={styles.num}>{o.lost}</td>
-                <td className={styles.num}>R$ {shortCurrency(Math.round(o.closedRevenue))}</td>
+                <td data-label="Leads" className={styles.num}>{o.total}</td>
+                <td data-label="Em aberto" className={styles.num}>{o.open}</td>
+                <td data-label="Ganhos" className={styles.num}>{o.closed}</td>
+                <td data-label="Perdidos" className={styles.num}>{o.lost}</td>
+                <td data-label="Receita ganha" className={styles.num}>R$ {shortCurrency(Math.round(o.closedRevenue))}</td>
               </tr>
             ))}
           </tbody>

@@ -247,6 +247,7 @@ test.describe("confirmações destrutivas", () => {
     await loginUi(page, tenant);
     await openPipeline(page);
     await page.getByRole("button", { name: "Abrir Para Excluir" }).click();
+    await page.getByRole("tab", { name: "Dados" }).click();
     await page.getByRole("button", { name: "Excluir lead" }).click();
     const confirm = page.getByRole("dialog", { name: "Excluir lead?" });
     await expect(confirm).toBeVisible();

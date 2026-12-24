@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode, useLayoutEffect, useRef } from "react";
 import type { FinAccount, FinProfile } from "../../types/finance";
 import type {
   AccrualRow,
@@ -31,9 +31,19 @@ import styles from "./Finance.module.css";
 const KINDS = Object.keys(REPORT_LABEL) as ReportKind[];
 
 function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
+  const ref = useRef<HTMLTableElement>(null);
+  // Cartões no celular (gsm-cards): cada célula leva o nome da coluna.
+  useLayoutEffect(() => {
+    ref.current?.querySelectorAll("tbody tr").forEach((row) => {
+      Array.from(row.children).forEach((cell, i) => {
+        if (i === 0) cell.setAttribute("data-primary", "");
+        else cell.setAttribute("data-label", head[i] ?? "");
+      });
+    });
+  });
   return (
     <div className={styles.tableWrap} role="region" aria-label={caption} tabIndex={0}>
-      <table className={styles.table}>
+      <table ref={ref} className={`${styles.table} gsm-cards`}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>

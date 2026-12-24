@@ -14,7 +14,8 @@ import styles from "./OnboardingChecklist.module.css";
 export function OnboardingChecklist() {
   const { user } = useAuth();
   const { visible, loading, progress, dismiss } = useOnboarding();
-  const [collapsed, setCollapsed] = useState(false);
+  // `null` = automático: recolhido quando a maior parte já está feita.
+  const [choice, setChoice] = useState<boolean | null>(null);
 
   if (!visible || loading) return null;
 
@@ -39,6 +40,7 @@ export function OnboardingChecklist() {
     );
   }
 
+  const collapsed = choice ?? pct >= 60;
   const next = progress.steps.find((s) => !s.done);
 
   return (
@@ -51,15 +53,17 @@ export function OnboardingChecklist() {
               : "Primeiros passos"}
           </h2>
           <p className={styles.subtitle}>
-            {progress.doneCount} de {progress.total} concluídos · leva poucos minutos, e você pode
-            usar o sistema normalmente enquanto isso.
+            {progress.doneCount} de {progress.total} concluídos
+            {collapsed
+              ? ""
+              : " · leva poucos minutos, e você pode usar o sistema normalmente enquanto isso."}
           </p>
         </div>
         <div className={styles.headActions}>
           <button
             type="button"
             className={styles.linkBtn}
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() => setChoice(!collapsed)}
             aria-expanded={!collapsed}
             aria-controls="onboarding-steps"
           >

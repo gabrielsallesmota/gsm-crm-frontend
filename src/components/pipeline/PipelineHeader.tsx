@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants/routes";
 import type { Pipeline } from "../../types/pipeline";
@@ -33,11 +34,13 @@ export function PipelineHeader({
   onImport: () => void;
   onExport: () => void;
 }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
   return (
     <header className={styles.header}>
       <div className={styles.titleRow}>
         <h1 className={styles.title}>
-          {taggedPassivo && <Badge {...PASSIVO_BADGE} />} Pipeline
+          {taggedPassivo && <Badge {...PASSIVO_BADGE} />} Funil de vendas
         </h1>
         {pipelines.length > 1 ? (
           <select
@@ -92,21 +95,31 @@ export function PipelineHeader({
         <Link className={styles.primary} to={`${ROUTES.leads}?novo=1`}>
           <IconPlus size={16} /> Novo lead
         </Link>
-        {/* O nome acessível é sempre o completo; em telas estreitas o texto visível encurta. */}
-        <Button onClick={onImport} className={styles.secondary} aria-label="Importar planilha">
-          <IconUpload size={16} />
-          <span className={styles.long}>Importar planilha</span>
-          <span className={styles.short} aria-hidden="true">
-            Importar
-          </span>
+        <Button
+          className={`gsm-only-narrow ${styles.secondary}`}
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => setMoreOpen((v) => !v)}
+        >
+          Mais ações
         </Button>
-        <Button onClick={onExport} className={styles.secondary} aria-label="Exportar CSV">
-          <IconDownload size={16} />
-          <span className={styles.long}>Exportar CSV</span>
-          <span className={styles.short} aria-hidden="true">
-            Exportar
-          </span>
-        </Button>
+        <div id={moreId} className={styles.more} data-open={moreOpen}>
+          {/* O nome acessível é sempre o completo; em telas estreitas o texto visível encurta. */}
+          <Button onClick={onImport} className={styles.secondary} aria-label="Importar planilha">
+            <IconUpload size={16} />
+            <span className={styles.long}>Importar planilha</span>
+            <span className={styles.short} aria-hidden="true">
+              Importar
+            </span>
+          </Button>
+          <Button onClick={onExport} className={styles.secondary} aria-label="Exportar CSV">
+            <IconDownload size={16} />
+            <span className={styles.long}>Exportar CSV</span>
+            <span className={styles.short} aria-hidden="true">
+              Exportar
+            </span>
+          </Button>
+        </div>
       </div>
     </header>
   );

@@ -13,7 +13,7 @@
   padding: 8px 20px;
   background: linear-gradient(90deg, #0c3b22, #0e1620);
   border-bottom: 1px solid rgba(46, 230, 110, 0.3);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   color: var(--accent-soft);
 }
 
@@ -128,7 +128,7 @@
 }
 
 .logoSub {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: #8b96a1;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -179,7 +179,7 @@
   border-top: 1px solid var(--border);
   border-radius: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -220,7 +220,7 @@
 }
 
 .userRole {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-transform: capitalize;
 }
@@ -430,7 +430,7 @@
 
 .navSectionTitle {
   padding: 0 12px 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -493,4 +493,116 @@
 .userLink:hover {
   background: var(--hover-bg-2, rgba(127, 127, 127, 0.1));
   color: inherit;
+}
+
+/* ---- V2 --------------------------------------------------------------- */
+:global(:root[data-ui="v2"]) .sidebar {
+  width: 232px;
+  border-right: 0;
+}
+
+:global(:root[data-ui="v2"]) .sidebarCollapsed {
+  width: 76px;
+}
+
+:global(:root[data-ui="v2"]) .navItem {
+  min-height: 44px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+:global(:root[data-ui="v2"]) .navItemActive {
+  background: var(--accent-bg);
+  color: var(--heading);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+:global(:root[data-ui="v2"]) .logoSub {
+  color: var(--muted);
+}
+
+:global(:root[data-ui="v2"]) .topbar {
+  background: var(--card-bg);
+  min-height: 64px;
+}
+
+:global(:root[data-ui="v2"]) .demoBanner {
+  background: var(--card-bg-alt);
+}
+
+.bottomNav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: var(--z-dropdown);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+}
+
+.bottomNav a,
+.bottomNav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+  text-decoration: none;
+}
+
+.bottomNav [aria-current="page"] {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.bottomNew span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
+  :global(:root[data-ui="v2"]) .topbar {
+    min-height: 56px;
+    padding: 6px 12px;
+    flex-wrap: nowrap;
+  }
+
+  :global(:root[data-ui="v2"]) .searchForm {
+    flex: 1 1 0;
+  }
+
+  :global(:root[data-ui="v2"]) .tenantChip {
+    display: none;
+  }
+
+  :global(:root[data-ui="v2"]) .tenantSwitch {
+    max-width: 120px;
+  }
+
+  :global(:root[data-ui="v2"]) .content {
+    padding: 16px 12px 96px;
+  }
+
+  :global(:root[data-ui="v2"]) .sidebarCollapsed {
+    width: 232px;
+  }
 }

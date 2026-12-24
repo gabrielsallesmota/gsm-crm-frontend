@@ -65,13 +65,13 @@
 .weekday {
   padding: 8px 4px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
-.monthBody {
+.week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -126,14 +126,14 @@
   width: 100%;
   min-width: 0;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.35;
 }
 .chipTime {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .chipTitle {
   min-width: 0;
@@ -148,7 +148,7 @@
   padding: 2px 6px;
   text-align: left;
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -173,6 +173,11 @@
   display: grid;
   border-bottom: 1px solid var(--border);
 }
+.colHeadCell {
+  display: grid;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
 .colHead {
   display: flex;
   flex-direction: column;
@@ -181,13 +186,12 @@
   padding: 8px 4px;
   background: none;
   border: 0;
-  border-left: 1px solid var(--border);
   font-family: var(--font-body);
   color: var(--text);
   cursor: pointer;
 }
 .colWeekday {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -211,7 +215,7 @@
 }
 .allDayLabel {
   padding: 8px 6px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-align: right;
 }
@@ -237,7 +241,7 @@
 .hourLabel {
   padding-right: 6px;
   text-align: right;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   transform: translateY(-7px);
   font-variant-numeric: tabular-nums;
@@ -261,7 +265,7 @@
   gap: 1px;
   padding: 3px 6px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.3;
   z-index: 1;
 }
@@ -280,7 +284,7 @@
   text-overflow: ellipsis;
 }
 .blockTime {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -337,4 +341,8 @@
   .time:not(.timeSingle) > * {
     min-width: 620px;
   }
+}
+
+:global(:root[data-ui="v2"]) .outside .dayNumber {
+  opacity: 1;
 }

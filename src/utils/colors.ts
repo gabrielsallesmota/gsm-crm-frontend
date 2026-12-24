@@ -4,7 +4,7 @@
  * preto nela pra manter contraste; no escuro é 0% (cor intacta). Tons já
  * tematizados (`var(--tone-*)`) passam direto — já têm variante clara própria. */
 export function readableTextColor(color: string): string {
-  return color.startsWith("#") ? `color-mix(in srgb, ${color}, #000 var(--badge-mix))` : color;
+  return color.startsWith("#") ? `color-mix(in srgb, ${color}, var(--badge-mix-color, #000) var(--badge-mix))` : color;
 }
 
 /** Converte `#rrggbb` num `rgba(r,g,b,alpha)` — usado pra derivar o fundo

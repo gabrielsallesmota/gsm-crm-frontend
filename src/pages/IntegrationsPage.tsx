@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
 import { HelpTip } from "../components/common/HelpTip";
 import { EmptyState } from "../components/common/EmptyState";
 import { hasFeature } from "../auth/features";
@@ -42,6 +43,7 @@ export function IntegrationsPage() {
     ...(whatsappEnabled || instagramEnabled ? [{ id: "conversas" as const, label: "Conversas" }] : []),
   ];
   const current = available.some((t) => t.id === tab) ? tab : available[0]?.id;
+  const tabsRef = useScrollActiveTab<HTMLDivElement>(current ?? "");
 
   return (
     <div>
@@ -71,7 +73,7 @@ export function IntegrationsPage() {
         />
       ) : (
         <>
-          <div className={styles.tabs} role="tablist">
+          <div ref={tabsRef} className={styles.tabs} role="tablist">
             {available.map((t) => (
               <button
                 key={t.id}

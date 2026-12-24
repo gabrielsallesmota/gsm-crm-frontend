@@ -156,7 +156,7 @@ export function ClientsPage() {
 
       {!error && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} gsm-cards`}>
             <thead>
               <tr>
                 <th>Empresa</th>
@@ -174,24 +174,24 @@ export function ClientsPage() {
                   : null;
                 return (
                   <tr key={client.id} className={styles.row} onClick={() => open(client.id)}>
-                    <td>
+                    <td data-primary>
                       <button type="button" className={styles.nameBtn} onClick={() => open(client.id)}>
                         {client.companyName}
                       </button>
                     </td>
-                    <td>
+                    <td data-label="Origem">
                       <Badge
                         label={CLIENT_SOURCE_LABEL[client.source]}
                         color="var(--tone-blue-text)"
                         bg="var(--tone-blue-bg)"
                       />
                     </td>
-                    <td>
+                    <td data-label="Contratos">
                       {client.contractsCount}
                       {client.paymentType ? ` · ${PAYMENT_TYPE_LABEL[client.paymentType]}` : ""}
                     </td>
-                    <td>{client.totalValueCents ? `R$ ${brl(client.totalValueCents / 100)}` : "—"}</td>
-                    <td>
+                    <td data-label="Valor total">{client.totalValueCents ? `R$ ${brl(client.totalValueCents / 100)}` : "—"}</td>
+                    <td data-label="Próx. renovação">
                       {client.nextRenewalDate ? fmtDate(client.nextRenewalDate) : "—"}
                       {urgency === "overdue" && (
                         <span className={styles.overdueBadge}>
@@ -204,7 +204,7 @@ export function ClientsPage() {
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Próx. vencimento">
                       {client.nextDueDate ? fmtDate(client.nextDueDate) : "—"}
                       {client.hasOverdueInstallment && (
                         <span className={styles.overdueBadge}>

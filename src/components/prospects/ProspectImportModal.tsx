@@ -327,7 +327,7 @@ export function ProspectImportModal({
               </>
             )}
             {parseError && (
-              <p role="alert" style={{ color: "var(--tone-red)", fontSize: 12.5 }}>
+              <p role="alert" style={{ color: "var(--tone-red)", fontSize: "var(--fs-xs)" }}>
                 {parseError}
               </p>
             )}

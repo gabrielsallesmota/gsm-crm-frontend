@@ -390,7 +390,7 @@ export function InstallmentsPanel({
       )}
 
       {!showPlanForm && installments && installments.length > 0 && (
-        <table className={styles.installmentsTable}>
+        <table className={`${styles.installmentsTable} gsm-cards`}>
           <thead>
             <tr>
               <th>#</th>
@@ -406,8 +406,8 @@ export function InstallmentsPanel({
             {installments.map((i) =>
               editingInstallmentId === i.id ? (
                 <tr key={i.id}>
-                  <td>{i.sequence}</td>
-                  <td>
+                  <td data-label="Parcela">{i.sequence}</td>
+                  <td data-label="Vencimento">
                     <input
                       className={styles.inlineEditInput}
                       type="date"
@@ -416,7 +416,7 @@ export function InstallmentsPanel({
                       onChange={(e) => setEditDueDate(e.target.value)}
                     />
                   </td>
-                  <td>
+                  <td data-label="Valor">
                     <CurrencyInput
                       className={styles.inlineEditInput}
                       aria-label={`Valor da parcela ${i.sequence}`}
@@ -424,7 +424,7 @@ export function InstallmentsPanel({
                       onChange={setEditAmountReais}
                     />
                   </td>
-                  <td colSpan={2} className={styles.inlineEditActions}>
+                  <td data-actions colSpan={2} className={styles.inlineEditActions}>
                     <Button
                       onClick={() => setEditingInstallmentId(null)}
                       disabled={savingInstallmentEdit}
@@ -442,17 +442,17 @@ export function InstallmentsPanel({
                 </tr>
               ) : (
                 <tr key={i.id}>
-                  <td>{i.sequence}</td>
-                  <td>{fmtDate(i.dueDate)}</td>
-                  <td>R$ {brl(i.amountCents / 100)}</td>
-                  <td>
+                  <td data-label="Parcela">{i.sequence}</td>
+                  <td data-label="Vencimento">{fmtDate(i.dueDate)}</td>
+                  <td data-label="Valor">R$ {brl(i.amountCents / 100)}</td>
+                  <td data-label="Status">
                     <Badge
                       label={INSTALLMENT_STATUS_LABEL[i.status]}
                       color={STATUS_BADGE[i.status]?.color ?? "#999"}
                       bg={STATUS_BADGE[i.status]?.bg ?? "rgba(153,153,153,.14)"}
                     />
                   </td>
-                  <td className={styles.installmentRowActions}>
+                  <td data-actions className={styles.installmentRowActions}>
                     {canManage && i.paidAt === null && (
                       <Button onClick={() => startEditInstallment(i.id, i.dueDate, i.amountCents)}>
                         Editar

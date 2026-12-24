@@ -15,8 +15,8 @@ function originLabel(origin: string): string {
 }
 
 /**
- * Resumo comercial: etapa e responsável gravam NA HORA (select), o resto é leitura — a edição dos
- * demais dados é o formulário. Em edição, valor/probabilidade/origem saem daqui (estão no formulário).
+ * Resumo comercial: etapa e responsável gravam NA HORA (select), o valor é leitura — a edição dos
+ * demais dados é o formulário (em edição o valor sai daqui). Os outros dados vivem em `LeadFacts`.
  */
 export function LeadSummary({
   lead,
@@ -90,21 +90,29 @@ export function LeadSummary({
           )}
         </label>
         {!editing && (
-          <>
-            <div className={styles.field}>
-              <div className={styles.fieldLabel}>Valor</div>
-              <div className={styles.fieldValue}>R$ {brl(lead.value)}</div>
-            </div>
-            <div className={styles.field}>
-              <div className={styles.fieldLabel}>Probabilidade</div>
-              <div className={styles.fieldValue}>{lead.probability}%</div>
-            </div>
-            <div className={styles.field}>
-              <div className={styles.fieldLabel}>Origem</div>
-              <div className={styles.fieldValue}>{originLabel(lead.origin)}</div>
-            </div>
-          </>
+          <div className={styles.field}>
+            <div className={styles.fieldLabel}>Valor</div>
+            <div className={styles.fieldValue}>R$ {brl(lead.value)}</div>
+          </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** Dados de leitura menos urgentes (aba "Dados"). */
+export function LeadFacts({ lead }: { lead: Lead }) {
+  return (
+    <section className={styles.section} aria-label="Dados do lead">
+      <div className={styles.summary}>
+        <div className={styles.field}>
+          <div className={styles.fieldLabel}>Probabilidade</div>
+          <div className={styles.fieldValue}>{lead.probability}%</div>
+        </div>
+        <div className={styles.field}>
+          <div className={styles.fieldLabel}>Origem</div>
+          <div className={styles.fieldValue}>{originLabel(lead.origin)}</div>
+        </div>
         <div className={styles.field}>
           <div className={styles.fieldLabel}>Criado em</div>
           <div className={styles.fieldValue}>{formatDateTime(lead.createdAt)}</div>

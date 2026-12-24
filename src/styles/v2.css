@@ -1,0 +1,312 @@
+/* Visual V2 (Design System GSM). Tudo aqui é escopado em `:root[data-ui="v2"]`: `?ui=v1` volta à
+   aparência anterior sem novo deploy (ver public/theme-init.js). A camada redefine os MESMOS tokens
+   de theme.css, então os CSS Modules não precisam saber qual visual está ativo. */
+
+/* ---- Claro ------------------------------------------------------------- */
+:root[data-ui="v2"] {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --card-bg: #ffffff;
+  --card-bg-alt: #f7f9f8;
+  --border: #d9e1de;
+  --border-strong: #7d8d88;
+  --accent: #0a6650;
+  --accent-text: #0a6650;
+  --accent-bg: #ddefe8;
+  --accent-border: #9fcdbd;
+  --accent-soft: #08543f;
+  --accent-hover: #08543f;
+  --on-accent: #ffffff;
+  --blue: #1d5fa8;
+  --amber: #875300;
+  --purple: #5b3d99;
+  --pink: #a32a5e;
+  --red: #b3261e;
+  --text: #12211e;
+  --text-dim: #2c3d39;
+  --muted: #4a5a56;
+  --muted-2: #566662;
+  --faint: #566662;
+  --heading: #12211e;
+  --hover-bg: rgba(16, 40, 34, 0.045);
+  --hover-bg-2: rgba(16, 40, 34, 0.07);
+  --hover-bg-3: rgba(16, 40, 34, 0.11);
+  --scrollbar: rgba(16, 40, 34, 0.25);
+  --overlay: rgba(10, 25, 22, 0.45);
+  --shadow-pop: 0 12px 32px rgba(16, 40, 34, 0.16);
+  --focus: #1d5fa8;
+  --danger: #b3261e;
+  --danger-bg: #fbe6e4;
+  --danger-bg-strong: #f6d3d0;
+  --danger-border: #e2a5a0;
+  --tone-green: #17693a;
+  --tone-green-bg: #e0f1e5;
+  --tone-green-text: #17693a;
+  --tone-wa: #0a6b36;
+  --tone-wa-bg: #e0f1e5;
+  --tone-wa-border: #8cc7a2;
+  --tone-wa-text: #0a6b36;
+  --tone-blue: #1d5fa8;
+  --tone-blue-bg: #e3eef9;
+  --tone-blue-text: #17508f;
+  --tone-amber: #875300;
+  --tone-amber-bg: #fbeed2;
+  --tone-amber-text: #754700;
+  --tone-purple: #5b3d99;
+  --tone-purple-bg: #eee8f9;
+  --tone-pink: #a32a5e;
+  --tone-pink-bg: #fbe6ef;
+  --tone-red: #b3261e;
+  --tone-red-bg: #fbe6e4;
+  --tone-red-text: #9d211a;
+  --tone-gray: #4a5a56;
+  --tone-gray-bg: #eaf0ed;
+  --tone-gray-2: #566662;
+  --tone-gray-2-bg: #eef2f0;
+  --tone-email: #ffffff;
+  --tone-email-bg: #2c3d39;
+  --badge-mix: 55%;
+  --column-bg: #eaf0ed;
+  --shadow-card: 0 1px 2px rgba(16, 40, 34, 0.07);
+  --shadow-lift: 0 10px 24px rgba(16, 40, 34, 0.18);
+  --drop-bg: rgba(10, 102, 80, 0.09);
+  --selected-bg: rgba(10, 102, 80, 0.1);
+
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 28px;
+  --tap: 44px;
+}
+
+/* ---- Escuro ------------------------------------------------------------ */
+:root[data-ui="v2"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1413;
+  --card-bg: #161e1d;
+  --card-bg-alt: #131a19;
+  --border: #2a3734;
+  --border-strong: #64766f;
+  --accent: #63d3ad;
+  --accent-text: #74d9b6;
+  --accent-bg: #17372e;
+  --accent-border: #2c5a4c;
+  --accent-soft: #bfe9da;
+  --accent-hover: #84dfc0;
+  --on-accent: #06241b;
+  --blue: #8cc0f5;
+  --amber: #e9bb68;
+  --purple: #c1a9f5;
+  --pink: #f0a3c2;
+  --red: #ff9b93;
+  --text: #e8efed;
+  --text-dim: #c3d0cc;
+  --muted: #a9bdb7;
+  --muted-2: #9aaca6;
+  --faint: #9aaca6;
+  --heading: #f4f8f7;
+  --hover-bg: rgba(255, 255, 255, 0.04);
+  --hover-bg-2: rgba(255, 255, 255, 0.07);
+  --hover-bg-3: rgba(255, 255, 255, 0.1);
+  --scrollbar: rgba(255, 255, 255, 0.14);
+  --overlay: rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --focus: #8cc0f5;
+  --danger: #ff9b93;
+  --danger-bg: #401d1b;
+  --danger-bg-strong: #52251f;
+  --danger-border: #7a3a34;
+  --tone-green: #83d6a0;
+  --tone-green-bg: #173523;
+  --tone-green-text: #83d6a0;
+  --tone-wa: #83d6a0;
+  --tone-wa-bg: #173523;
+  --tone-wa-border: #2f6344;
+  --tone-wa-text: #83d6a0;
+  --tone-blue: #8cc0f5;
+  --tone-blue-bg: #172c42;
+  --tone-blue-text: #8cc0f5;
+  --tone-amber: #e9bb68;
+  --tone-amber-bg: #3a2c12;
+  --tone-amber-text: #e9bb68;
+  --tone-purple: #c1a9f5;
+  --tone-purple-bg: #2c2442;
+  --tone-pink: #f0a3c2;
+  --tone-pink-bg: #3f1e2d;
+  --tone-red: #ff9b93;
+  --tone-red-bg: #401d1b;
+  --tone-red-text: #ff9b93;
+  --tone-gray: #a9bdb7;
+  --tone-gray-bg: rgba(255, 255, 255, 0.07);
+  --tone-gray-2: #9aaca6;
+  --tone-gray-2-bg: rgba(255, 255, 255, 0.05);
+  --tone-email: #0e1413;
+  --tone-email-bg: #e8efed;
+  --badge-mix: 30%;
+  --badge-mix-color: #fff;
+  --column-bg: #131a19;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-lift: 0 10px 24px rgba(0, 0, 0, 0.55);
+  --drop-bg: rgba(99, 211, 173, 0.1);
+  --selected-bg: rgba(99, 211, 173, 0.12);
+}
+
+/* ---- Trilho escuro (menu lateral e painel das telas de acesso) ---------- */
+:root[data-ui="v2"] .theme-dark {
+  color-scheme: dark;
+  --bg: #0f2a26;
+  --card-bg: #12302b;
+  --card-bg-alt: #0f2a26;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.45);
+  --accent: #63d3ad;
+  --accent-text: #74d9b6;
+  --accent-bg: #1d443d;
+  --accent-border: #3b7263;
+  --accent-soft: #bfe9da;
+  --accent-hover: #84dfc0;
+  --on-accent: #06241b;
+  --text: #f4f8f7;
+  --text-dim: #dbe8e4;
+  --muted: #c9ddd6;
+  --muted-2: #a9c4bb;
+  --faint: #a9c4bb;
+  --heading: #ffffff;
+  --hover-bg: rgba(255, 255, 255, 0.07);
+  --hover-bg-2: rgba(255, 255, 255, 0.11);
+  --focus: #8cc0f5;
+  --red: #ff9b93;
+  --danger: #ff9b93;
+  --tone-green: #83d6a0;
+  --tone-green-bg: #1d443d;
+}
+
+/* `.theme-dark` (theme.css) redefine também fonte e escala do visual anterior: repor as do V2. */
+:root[data-ui="v2"] .theme-dark {
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 28px;
+}
+
+/* ---- Base --------------------------------------------------------------- */
+:root[data-ui="v2"] body {
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-ui="v2"] :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root[data-ui="v2"] .app-splash {
+  background-image: none;
+}
+
+/* Toque: 44 px nos controles em tela estreita ou ponteiro grosso; 48 px nos campos. */
+@media (pointer: coarse), (max-width: 860px) {
+  :root[data-ui="v2"] :is(button, select, [role="button"], [role="tab"], summary) {
+    min-height: var(--tap);
+  }
+  :root[data-ui="v2"] button {
+    min-width: var(--tap);
+  }
+  :root[data-ui="v2"] input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"], [type="color"]) {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  :root[data-ui="v2"] textarea {
+    font-size: 16px;
+  }
+}
+
+/* WCAG 2.5.8: nenhum alvo abaixo de 24 px, em qualquer tela. */
+:root[data-ui="v2"] :is(input[type="checkbox"], input[type="radio"]) {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+  flex: none;
+}
+:root[data-ui="v2"] :is(button, select),
+:root[data-ui="v2"] input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+  min-height: 24px;
+}
+
+/* ---- Utilitários de layout compartilhados -------------------------------
+   `gsm-cards`: tabela no computador, cartão rotulado no celular. Cada <td> precisa de
+   data-label="Nome da coluna"; a célula principal usa data-primary; ações, data-actions. */
+@media (max-width: 860px) {
+  :root[data-ui="v2"] table.gsm-cards,
+  :root[data-ui="v2"] table.gsm-cards :is(tbody, tr, td, th[scope="row"]) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  :root[data-ui="v2"] table.gsm-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-ui="v2"] table.gsm-cards tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  :root[data-ui="v2"] table.gsm-cards :is(td, th[scope="row"]) {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  :root[data-ui="v2"] table.gsm-cards td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+  :root[data-ui="v2"] table.gsm-cards :is(td, th)[data-primary]::before,
+  :root[data-ui="v2"] table.gsm-cards td[data-actions]::before {
+    content: none;
+  }
+  :root[data-ui="v2"] table.gsm-cards td[data-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+  }
+}
+
+/* Visível só num dos dois formatos (V2). No V1, `gsm-only-narrow` nunca aparece. */
+.gsm-only-narrow {
+  display: none !important;
+}
+@media (max-width: 860px) {
+  :root[data-ui="v2"] .gsm-only-narrow {
+    display: revert !important;
+  }
+  :root[data-ui="v2"] .gsm-only-wide {
+    display: none !important;
+  }
+}

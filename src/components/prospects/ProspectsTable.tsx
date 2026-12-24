@@ -48,7 +48,7 @@ export function ProspectsTable() {
 
       {!error && (
         <div className={styles.tableWrap}>
-          <table className={styles.prospectTable}>
+          <table className={`${styles.prospectTable} gsm-cards`}>
             <thead>
               <tr>
                 <th>Empresa</th>
@@ -66,12 +66,12 @@ export function ProspectsTable() {
                     className={styles.prospectRow}
                     onClick={() => setSelectedId(prospect.id)}
                   >
-                    <td>{prospect.companyName}</td>
-                    <td>
+                    <td data-primary>{prospect.companyName}</td>
+                    <td data-label="Estágio">
                       {stage && <Badge label={stage.name} color={stage.color} bg={`${stage.color}22`} />}
                     </td>
-                    <td>{prospect.niche || "—"}</td>
-                    <td>{prospect.city || "—"}</td>
+                    <td data-label="Nicho">{prospect.niche || "—"}</td>
+                    <td data-label="Cidade">{prospect.city || "—"}</td>
                   </tr>
                 );
               })}

@@ -17,7 +17,7 @@
 
 .subtitle {
   margin: 2px 0 14px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -42,7 +42,7 @@
 }
 
 .table thead th {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -57,4 +57,10 @@
 .num {
   text-align: right !important;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+  :global(:root[data-ui="v2"]) .table td.num {
+    text-align: left !important;
+  }
 }

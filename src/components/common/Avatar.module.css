@@ -7,3 +7,10 @@
   font-weight: 700;
   flex-shrink: 0;
 }
+
+/* Iniciais legíveis mesmo em avatar pequeno (V2). */
+:global(:root[data-ui="v2"]) .avatar {
+  min-width: 28px;
+  min-height: 28px;
+  font-size: max(13px, 0.875rem) !important;
+}
