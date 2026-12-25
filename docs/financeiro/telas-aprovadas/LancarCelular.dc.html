@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Celular — lançar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0a6650}a:hover{color:#08543f}
+</style>
+</helmet>
+<div style="font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;color:#12211e;background:#f4f6f5;font-size:15px;line-height:1.4">
+<div style="min-height:844px;display:flex;flex-direction:column;justify-content:flex-end;background:#6b7a76"><div style="background:#ffffff;border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:21px">Novo lançamento</h2><a href="MesCelular.dc.html" aria-label="Fechar" style="font-size:24px;text-decoration:none;color:#4a5a56;width:44px;height:44px;display:flex;align-items:center;justify-content:center">×</a></div><div style="display:flex;gap:2px;background:#eaf0ed;padding:4px;border-radius:12px"><span style="display:flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;background:#ffffff;color:#12211e;box-shadow:0 1px 2px rgba(0,0,0,.12)">Despesa</span><span style="display:flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;color:#4a5a56">Receita</span><span style="display:flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;color:#4a5a56">Transferir</span></div><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Valor<input value="R$ 0,00" style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 12px;min-width:0"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Descrição<input value="" style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 12px;min-width:0"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Categoria<select style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 10px;background:#ffffff"><option>Escolha</option></select></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Conta ou cartão<select style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 10px;background:#ffffff"><option>Banco PF</option></select></label><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Data<input value="24/12/2026" style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 12px;min-width:0"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Forma<select style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 10px;background:#ffffff"><option>À vista</option></select></label></div><button style="font:inherit;font-weight:600;font-size:14px;height:44px;padding:0 16px;border-radius:10px;border:1px solid #0a6650;background:#0a6650;color:#fff;cursor:pointer;white-space:nowrap;">Salvar</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

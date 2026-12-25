@@ -1,61 +1,105 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "../components/common/Button";
-import { EmptyState } from "../components/common/EmptyState";
-import { SkeletonRows } from "../components/common/Skeleton";
 import { AccountsView } from "../components/finance/AccountsView";
-import { CardsView } from "../components/finance/CardsView";
 import { CategoriesView } from "../components/finance/CategoriesView";
-import { EntriesView } from "../components/finance/EntriesView";
+import { DebtsView } from "../components/finance/DebtsView";
 import { EntryFormModal } from "../components/finance/EntryFormModal";
 import { ImportView } from "../components/finance/ImportView";
-import { ReportsView } from "../components/finance/ReportsView";
+import { MonthView } from "../components/finance/MonthView";
 import { PlanningView } from "../components/finance/PlanningView";
-import { FinanceDashboardView } from "../components/finance/FinanceDashboardView";
+import { ReportsView } from "../components/finance/ReportsView";
+import { RulesView } from "../components/finance/RulesView";
 import {
   useFinanceAccounts,
-  useFinanceCards,
   useFinanceCategories,
-  useFinanceDashboard,
   useFinanceOverview,
   useFinanceProfiles,
 } from "../hooks/useFinance";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useScrollActiveTab } from "../hooks/useScrollActiveTab";
-import { currentMonth, monthTitle, shiftMonth } from "../utils/finance";
+import { currentMonth, shiftMonth } from "../utils/finance";
+import { monthHeading } from "../utils/financeMonth";
 import styles from "../components/finance/Finance.module.css";
 
-type Tab = "painel" | "lancamentos" | "contas" | "cartoes" | "planejamento" | "importar" | "relatorios" | "categorias";
+type Tab = "mes" | "contas" | "relatorios" | "planejamento" | "regras" | "dividas" | "mais";
 const TABS: [Tab, string][] = [
-  ["painel", "Painel"],
-  ["lancamentos", "Lançamentos"],
-  ["contas", "Contas"],
-  ["cartoes", "Cartões"],
-  ["planejamento", "Planejamento"],
-  ["importar", "Importar"],
+  ["mes", "Mês"],
+  ["contas", "Contas e cartões"],
   ["relatorios", "Relatórios"],
-  ["categorias", "Categorias e contas"],
+  ["planejamento", "Planejamento"],
+  ["regras", "Regras"],
+  ["dividas", "Dívidas"],
 ];
+/** Links antigos continuam abrindo a tela equivalente. */
+const LEGACY: Record<string, Tab> = {
+  painel: "mes",
+  lancamentos: "mes",
+  cartoes: "contas",
+  importar: "mais",
+  categorias: "mais",
+};
+const WITH_MONTH: Tab[] = ["mes", "contas", "planejamento", "regras"];
 
 /**
- * Financeiro da GSM — área INTERNA (só platform staff), nunca de cliente. Painel do mês, lançamentos
- * e categorias, sempre com a separação PF × PJ. A aba ativa vive em `?aba=` (link compartilhável).
+ * Financeiro da GSM — área INTERNA (só platform staff), nunca de cliente. A tela principal é o mês,
+ * com a separação PF × PJ. A aba ativa vive em `?aba=` (link compartilhável).
  */
 export function FinancePage() {
   usePageTitle("Financeiro");
   const [params, setParams] = useSearchParams();
-  const requested = params.get("aba");
-  const tab: Tab = TABS.some(([id]) => id === requested) ? (requested as Tab) : "painel";
+  const requested = params.get("aba") ?? "mes";
+  const tab: Tab =
+    requested === "mais" || TABS.some(([id]) => id === requested) ? (requested as Tab) : (LEGACY[requested] ?? "mes");
   const [month, setMonth] = useState(currentMonth());
   // Perfil escolhido no topo; vazio = consolidado. Vale para TODAS as abas.
   const [profileId, setProfileId] = useState<string | undefined>(undefined);
   const [creating, setCreating] = useState(false);
+  const [cardForPurchase, setCardForPurchase] = useState<string | undefined>(undefined);
+  const [accountFilter, setAccountFilter] = useState("");
+  const [version, setVersion] = useState(0);
   const tabsRef = useScrollActiveTab<HTMLDivElement>(tab);
+
+  const profiles = useFinanceProfiles();
+  const profileList = profiles.data ?? [];
+  const activeProfiles = profileList.filter((p) => !p.archived);
+  const overview = useFinanceOverview(month, profileId);
+  // Com as arquivadas: os formulários as ignoram sozinhos e o cadastro permite desarquivar.
+  const categories = useFinanceCategories(true);
+  const accounts = useFinanceAccounts(true);
+  const catList = categories.data ?? [];
+  const accList = accounts.data ?? [];
+
+  // "+ Lançar" da barra inferior do celular chega como ?lancar=1.
+  const wantsNew = params.get("lancar") === "1";
+  useEffect(() => {
+    if (!wantsNew) return;
+    setCreating(true);
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("lancar");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wantsNew, setParams]);
+
+  function changed() {
+    setVersion((v) => v + 1);
+    overview.reload();
+    accounts.reload();
+    categories.reload();
+    profiles.reload();
+  }
+
+  function selectTab(next: Tab) {
+    setParams(next === "mes" ? {} : { aba: next }, { replace: false });
+  }
 
   /** Padrão WAI-ARIA das abas: setas, Home e End movem a seleção e o foco. */
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, id: Tab) {
-    const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
-    if (!keys.includes(e.key)) return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
     const index = TABS.findIndex(([t]) => t === id);
     const next =
@@ -64,207 +108,136 @@ export function FinancePage() {
     selectTab(target);
     document.getElementById(`fin-tab-${target}`)?.focus();
   }
-  const [cardForPurchase, setCardForPurchase] = useState<string | undefined>(undefined);
-  const [version, setVersion] = useState(0);
 
-  const profiles = useFinanceProfiles();
-  const profileList = profiles.data ?? [];
-  const activeProfiles = profileList.filter((p) => !p.archived);
-  const dashboard = useFinanceDashboard(month, profileId);
-  const overview = useFinanceOverview(month, profileId);
-  // Com as arquivadas: os formulários as ignoram sozinhos e a aba de cadastro permite desarquivar.
-  const categories = useFinanceCategories(true);
-  const accounts = useFinanceAccounts(true);
-  const cards = useFinanceCards();
-
-  function changed() {
-    dashboard.reload();
-    overview.reload();
+  function newPurchase(accountId: string) {
+    setCardForPurchase(accountId);
+    setCreating(true);
   }
 
-  function selectTab(next: Tab) {
-    setParams(next === "painel" ? {} : { aba: next }, { replace: false });
-  }
-
-  const catList = categories.data ?? [];
-  const accList = accounts.data ?? [];
+  const inTabs = tab !== "mais";
 
   return (
-    <div>
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Financeiro</h1>
-          <p className={styles.subtitle}>
-            Uso interno da GSM — receitas, despesas e orçamento por perfil (PF, PJ e outros).
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => setCreating(true)}>
-          + Novo lançamento
-        </Button>
-      </div>
-
-      <div className={styles.seg} role="group" aria-label="Perfil" style={{ marginBottom: 12 }}>
-        {[{ id: undefined, name: "Consolidado" }, ...activeProfiles].map((p) => (
-          <button
-            key={p.id ?? "all"}
-            type="button"
-            aria-pressed={profileId === p.id}
-            className={profileId === p.id ? `${styles.segBtn} ${styles.segActive}` : styles.segBtn}
-            onClick={() => setProfileId(p.id)}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
-
-      <div ref={tabsRef} className={styles.tabs} role="tablist" aria-label="Seções do financeiro">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`fin-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="fin-panel"
-            tabIndex={tab === id ? 0 : -1}
-            onKeyDown={(e) => onTabKey(e, id)}
-            className={tab === id ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-            onClick={() => selectTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab !== "categorias" && tab !== "contas" && tab !== "planejamento" && tab !== "importar" && tab !== "relatorios" && (
-        <div className={styles.toolbar}>
+    <div className={styles.page}>
+      <div className={styles.topHeader}>
+        <h1 className={styles.title}>Financeiro</h1>
+        {WITH_MONTH.includes(tab) && (
           <div className={styles.monthNav}>
             <button type="button" className={styles.iconBtn} aria-label="Mês anterior" onClick={() => setMonth(shiftMonth(month, -1))}>
               ‹
             </button>
-            <span className={styles.monthTitle} aria-live="polite">{monthTitle(month)}</span>
+            <span className={styles.monthTitle} aria-live="polite">{monthHeading(month)}</span>
             <button type="button" className={styles.iconBtn} aria-label="Próximo mês" onClick={() => setMonth(shiftMonth(month, 1))}>
               ›
             </button>
             {month !== currentMonth() && <Button onClick={() => setMonth(currentMonth())}>Hoje</Button>}
           </div>
-        </div>
-      )}
-
-      <div id="fin-panel" role="tabpanel" aria-labelledby={`fin-tab-${tab}`}>
-        {tab === "painel" && (
-          <>
-            {dashboard.error && (
-              <EmptyState
-                title="Não foi possível carregar o painel"
-                message={dashboard.error.message}
-                actions={[{ label: "Tentar de novo", onClick: dashboard.reload }]}
-              />
-            )}
-            {!dashboard.error && !dashboard.data && <SkeletonRows rows={4} label="Carregando o painel" />}
-            {dashboard.data && (
-              <FinanceDashboardView
-                data={dashboard.data}
-                cards={(cards.data ?? []).filter((c) => !profileId || c.account.profileId === profileId)}
-                showSplit={!profileId}
-                overview={overview.data ?? undefined}
-                onNewEntry={() => setCreating(true)}
-                onChanged={changed}
-                onOpenEntries={() => selectTab("lancamentos")}
-              />
-            )}
-          </>
         )}
+        <div className={styles.headerEnd}>
+          <label className={styles.inlineLabel}>
+            <span className={styles.profileText}>Perfil</span>
+            <select className={styles.control} value={profileId ?? ""} onChange={(e) => setProfileId(e.target.value || undefined)}>
+              <option value="">Consolidado</option>
+              {activeProfiles.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+          <span className={styles.headerNew}>
+            <Button variant="primary" onClick={() => setCreating(true)}>+ Lançar</Button>
+          </span>
+        </div>
+      </div>
 
-        {tab === "lancamentos" && (
-          <EntriesView
+      <div className={styles.navRow}>
+        <div ref={tabsRef} className={styles.tabs} role="tablist" aria-label="Seções do financeiro">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`fin-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="fin-panel"
+              tabIndex={tab === id || (!inTabs && id === "mes") ? 0 : -1}
+              onKeyDown={(e) => onTabKey(e, id)}
+              className={tab === id ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+              onClick={() => selectTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className={styles.linkButton} aria-current={tab === "mais" ? "page" : undefined} onClick={() => selectTab("mais")}>
+          Mais: importar, cadastros, lixeira
+        </button>
+      </div>
+
+      <div id="fin-panel" role="tabpanel" aria-labelledby={inTabs ? `fin-tab-${tab}` : undefined} aria-label={inTabs ? undefined : "Mais"}>
+        {tab === "mes" && (
+          <MonthView
+            month={month}
+            profileId={profileId}
+            version={version}
             categories={catList}
             accounts={accList}
             profiles={profileList}
-            profileId={profileId}
-            month={month}
-            refreshToken={version}
+            accountFilter={accountFilter}
+            onClearAccount={() => setAccountFilter("")}
             onChanged={changed}
+            onNewEntry={() => setCreating(true)}
+            onOpen={selectTab}
           />
         )}
-
         {tab === "contas" && (
           <AccountsView
             accounts={accList}
             profiles={profileList}
             profileId={profileId}
-            onChanged={() => {
-              accounts.reload();
-              dashboard.reload();
+            categories={catList}
+            overview={overview.data ?? undefined}
+            version={version}
+            onChanged={changed}
+            onViewEntries={(accountId) => {
+              setAccountFilter(accountId);
+              selectTab("mes");
             }}
+            onNewPurchase={newPurchase}
           />
         )}
-
-        {tab === "planejamento" && (
-          <PlanningView
-            profiles={profileList}
-            profileId={profileId}
-            accounts={accList}
-            month={month}
-            onChanged={() => {
-              dashboard.reload();
-              setVersion((v) => v + 1);
-            }}
-          />
-        )}
-
         {tab === "relatorios" && (
-          <ReportsView profiles={profileList} profileId={profileId} accounts={accList} />
-        )}
-
-        {tab === "importar" && (
-          <ImportView
+          <ReportsView
+            profiles={profileList}
+            profileId={profileId}
+            onPickProfile={setProfileId}
             accounts={accList}
             categories={catList}
-            profiles={profileList}
-            profileId={profileId}
-            onChanged={() => {
-              accounts.reload();
-              dashboard.reload();
-              setVersion((v) => v + 1);
-            }}
+            version={version}
+            onChanged={changed}
           />
         )}
-
-        {tab === "cartoes" && (
-          <CardsView
-            profiles={profileList}
-            profileId={profileId}
-            refreshToken={version}
-            onChanged={() => {
-              accounts.reload();
-              dashboard.reload();
-            }}
-            onNewPurchase={(accountId) => {
-              setCardForPurchase(accountId);
-              setCreating(true);
-            }}
-          />
+        {tab === "planejamento" && (
+          <PlanningView profiles={profileList} profileId={profileId} accounts={accList} month={month} version={version} onChanged={changed} />
         )}
-
-        {tab === "categorias" && (
-          <CategoriesView
-            categories={catList}
+        {tab === "regras" && (
+          <RulesView
+            month={month}
+            profileId={profileId}
+            version={version}
+            profiles={profileList}
             accounts={accList}
-            profiles={profileList}
-            profileId={profileId}
-            onProfilesChanged={() => {
-              profiles.reload();
-              categories.reload();
-              accounts.reload();
-              dashboard.reload();
-            }}
-            onChanged={() => {
-              categories.reload();
-              accounts.reload();
-              dashboard.reload();
-            }}
+            categories={catList}
+            onChanged={changed}
+            onOpen={selectTab}
           />
+        )}
+        {tab === "dividas" && (
+          <DebtsView profileId={profileId} version={version} profiles={profileList} accounts={accList} categories={catList} onChanged={changed} />
+        )}
+        {tab === "mais" && (
+          <div>
+            <ImportView accounts={accList} categories={catList} profiles={profileList} profileId={profileId} onChanged={changed} />
+            <CategoriesView categories={catList} accounts={accList} profiles={profileList} profileId={profileId} version={version} onChanged={changed} />
+          </div>
         )}
       </div>
 
@@ -279,12 +252,7 @@ export function FinancePage() {
             setCreating(false);
             setCardForPurchase(undefined);
           }}
-          onSaved={() => {
-            dashboard.reload();
-            accounts.reload();
-            cards.reload();
-            setVersion((v) => v + 1);
-          }}
+          onSaved={changed}
         />
       )}
     </div>

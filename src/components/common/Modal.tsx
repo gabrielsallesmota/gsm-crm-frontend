@@ -21,8 +21,9 @@ export function Modal({
   title: string;
   subtitle?: string;
   onClose: () => void;
-  /** `wide`: assistentes com tabela/etapas (importação); tela cheia no celular. */
-  size?: "default" | "wide";
+  /** `wide`: assistentes com tabela/etapas (importação); tela cheia no celular.
+   *  `sheet`: painel lateral à direita (desktop) ou de baixo para cima (celular). */
+  size?: "default" | "wide" | "sheet";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,14 +34,14 @@ export function Modal({
 
   return (
     <div
-      className={styles.overlay}
+      className={size === "sheet" ? `${styles.overlay} ${styles.sheetOverlay}` : styles.overlay}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !dirty.current) onClose();
       }}
     >
       <div
         ref={ref}
-        className={size === "wide" ? `${styles.modal} ${styles.wide}` : styles.modal}
+        className={size === "default" ? styles.modal : `${styles.modal} ${styles[size]}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

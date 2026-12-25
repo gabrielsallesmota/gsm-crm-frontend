@@ -1,541 +1,538 @@
-import { useEffect, useId, useState, type ReactNode, useLayoutEffect, useRef } from "react";
-import type { FinAccount, FinProfile } from "../../types/finance";
-import type {
-  AccrualRow,
-  BudgetVsActualMonth,
-  CashFlowRow,
-  CategoryReport,
-  FutureInvoicesReport,
-  NetWorthReport,
-  PayablesReceivablesReport,
-  PeriodState,
-  PjReport,
-  ReportKind,
-  StatementReport,
-  TransfersReport,
-} from "../../types/financeReports";
-import { REPORT_LABEL } from "../../types/financeReports";
+import { useState } from "react";
+import type { FinAccount, FinCategory, FinEntry, FinProfile } from "../../types/finance";
+import type { AccrualRow, CashFlowRow, CategoryReport, PjReport } from "../../types/financeReports";
 import { Button } from "../common/Button";
 import { EmptyState } from "../common/EmptyState";
-import { Modal } from "../common/Modal";
 import { SkeletonRows } from "../common/Skeleton";
-import { useFinancePeriods } from "../../hooks/useFinance";
-import { useToast } from "../../hooks/useToast";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
 import { financeService } from "../../services/FinanceService";
-import { TRANSFER_KIND_LABEL, type TransferKind } from "../../types/finance";
-import { formatCents, monthTitle, shiftMonth, currentMonth, todayIso } from "../../utils/finance";
-import { fmtDate } from "../../utils/renewal";
-import form from "../common/Form.module.css";
+import { barRatio, currentMonth, deltaPercent, formatCents, formatDelta, monthTitle, shiftMonth } from "../../utils/finance";
+import { dayMonth, monthName, monthRange, previousDay } from "../../utils/financeMonth";
+import { EntrySheets } from "./EntrySheets";
+import { ExportCsvModal } from "./ExportCsvModal";
+import { PeriodsSection, ReportTables } from "./ReportTables";
 import styles from "./Finance.module.css";
 
-const KINDS = Object.keys(REPORT_LABEL) as ReportKind[];
+type Period = "1" | "3" | "6" | "12" | "year";
+type Regime = "accrual" | "cash";
 
-function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
-  const ref = useRef<HTMLTableElement>(null);
-  // Cartões no celular (gsm-cards): cada célula leva o nome da coluna.
-  useLayoutEffect(() => {
-    ref.current?.querySelectorAll("tbody tr").forEach((row) => {
-      Array.from(row.children).forEach((cell, i) => {
-        if (i === 0) cell.setAttribute("data-primary", "");
-        else cell.setAttribute("data-label", head[i] ?? "");
-      });
-    });
-  });
-  return (
-    <div className={styles.tableWrap} role="region" aria-label={caption} tabIndex={0}>
-      <table ref={ref} className={`${styles.table} gsm-cards`}>
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            {head.map((h, i) => (
-              <th key={h} className={i > 0 && /R\$|valor|total|saldo|%/i.test(h) ? styles.num : undefined}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
+const PERIODS: [Period, string][] = [
+  ["1", "Mês"],
+  ["3", "3 meses"],
+  ["6", "6 meses"],
+  ["12", "12 meses"],
+  ["year", "Ano"],
+];
+
+const SIDE = "side";
+
+interface MonthTotals {
+  month: string;
+  income: number;
+  expense: number;
 }
 
-const money = (cents: number) => <td className={styles.num}>{formatCents(cents)}</td>;
+/** Série mensal do perfil no regime escolhido (competência = data; caixa = baixa). */
+async function series(profileId: string, months: number, regime: Regime): Promise<MonthTotals[]> {
+  if (regime === "cash") {
+    const r = await financeService.report<{ rows: CashFlowRow[] }>("cash-flow", { profile_id: profileId, months });
+    return r.rows.map((x) => ({ month: x.month, income: x.inflowCents, expense: x.outflowCents }));
+  }
+  const r = await financeService.report<{ rows: AccrualRow[] }>("accrual", { profile_id: profileId, months });
+  return r.rows.map((x) => ({ month: x.month, income: x.incomeCents, expense: x.expenseCents }));
+}
+
+const total = (rows: MonthTotals[], key: "income" | "expense") => rows.reduce((s, r) => s + r[key], 0);
 
 /**
- * Relatórios: caixa × competência, extrato, categorias, patrimônio, orçamento × realizado, faturas,
- * a pagar/receber, transferências e resultado gerencial PJ — e o fechamento mensal.
+ * Relatórios: período, PJ / PF / lado a lado e competência × caixa. PF e PJ nunca são somados: o
+ * pró-labore sai de um e entra no outro.
  */
 export function ReportsView({
   profiles,
   profileId,
+  onPickProfile,
   accounts,
+  categories,
+  version,
+  onChanged,
 }: {
   profiles: FinProfile[];
   profileId: string | undefined;
+  onPickProfile: (id: string | undefined) => void;
   accounts: FinAccount[];
+  categories: FinCategory[];
+  version: number;
+  onChanged: () => void;
 }) {
-  const uid = useId();
-  const { toastError } = useToast();
-  const [kind, setKind] = useState<ReportKind>("cash-flow");
-  const [months, setMonths] = useState(12);
-  const [from, setFrom] = useState(`${currentMonth()}-01`);
-  const [to, setTo] = useState(todayIso());
-  const [accountId, setAccountId] = useState("");
-  const [pjId, setPjId] = useState("");
-  // O resultado guarda de qual relatório veio: nunca desenha dados de um relatório no outro.
-  const [result, setResult] = useState<{ kind: ReportKind; data: unknown } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const movable = accounts.filter((a) => a.kind !== "cartao" && !a.archived && (!profileId || a.profileId === profileId));
-  const pjProfiles = profiles.filter((p) => p.kind === "pj" && !p.archived);
-  const account = movable.find((a) => a.id === accountId) ?? movable[0];
-  const pj = pjProfiles.find((p) => p.id === (profileId ?? pjId)) ?? (profileId ? undefined : pjProfiles[0]);
-  const budgetProfile = profileId ?? profiles.find((p) => !p.archived)?.id;
+  const active = profiles.filter((p) => !p.archived);
+  const [period, setPeriod] = useState<Period>("12");
+  const [regime, setRegime] = useState<Regime>("accrual");
+  const [side, setSide] = useState(false);
+  const [local, setLocal] = useState<string | undefined>(undefined);
+  const [exporting, setExporting] = useState(false);
+  const [tables, setTables] = useState(false);
+  const first = (active.find((p) => p.kind === "pj") ?? active[0])?.id;
+  const view = side ? SIDE : (profileId ?? local ?? first);
+  const months = period === "year" ? Number(currentMonth().slice(5, 7)) : Number(period);
+  const from = `${shiftMonth(currentMonth(), 1 - months)}-01`;
+  const to = monthRange(currentMonth()).to;
+  const span = months === 1 ? "no mês" : `nos ${months} meses`;
 
-  useEffect(() => {
-    let alive = true;
-    const params: Record<string, string | number | undefined> = {};
-    if (profileId) params.profile_id = profileId;
-    if (["cash-flow", "accrual", "net-worth"].includes(kind)) params.months = months;
-    if (["by-category", "transfers", "pj-management", "statement"].includes(kind)) {
-      params.date_from = from;
-      params.date_to = to;
-    }
-    if (kind === "statement") {
-      if (!account) {
-        setResult(null);
-        return;
-      }
-      params.account_id = account.id;
-      delete params.profile_id;
-    }
-    if (kind === "pj-management") {
-      if (!pj) {
-        setResult(null);
-        return;
-      }
-      params.profile_id = pj.id;
-    }
-    if (kind === "budget-vs-actual") {
-      if (!budgetProfile) return;
-      params.profile_id = budgetProfile;
-      params.months = Math.min(months, 12);
-    }
-    setLoading(true);
-    financeService
-      .report<unknown>(kind, params)
-      .then((data) => alive && setResult({ kind, data }))
-      .catch((err) => {
-        if (alive) {
-          setResult(null);
-          toastError(err, "Não foi possível gerar o relatório");
-        }
-      })
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [kind, months, from, to, profileId, account?.id, pj?.id, budgetProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useAsyncResource(
+    async () =>
+      Promise.all(
+        active.map(async (p) => ({ profile: p, rows: await series(p.id, Math.min(36, months * 2), regime) })),
+      ),
+    [active.map((p) => p.id).join(), months, regime, version],
+  );
+  const data = (all.data ?? []).map((d) => ({
+    profile: d.profile,
+    current: d.rows.slice(-months),
+    previous: d.rows.slice(-2 * months, -months),
+  }));
+  const shown = side ? data : data.filter((d) => d.profile.id === view);
+  const single = !side ? shown[0] : undefined;
 
-  const usesMonths = ["cash-flow", "accrual", "net-worth", "budget-vs-actual"].includes(kind);
-  const usesRange = ["by-category", "transfers", "pj-management", "statement"].includes(kind);
+  function pick(id: string) {
+    if (id === SIDE) setSide(true);
+    else {
+      setSide(false);
+      setLocal(id);
+      if (profileId) onPickProfile(id);
+    }
+  }
+
+  const options: [string, string][] = [
+    ...active.map((p): [string, string] => [p.id, active.filter((x) => x.kind === p.kind).length > 1 ? p.name : p.kind.toUpperCase()]),
+    [SIDE, "Lado a lado"],
+  ];
 
   return (
     <div>
-      <section className={styles.card} aria-labelledby={`${uid}-rep`}>
-        <h3 id={`${uid}-rep`} className={styles.cardTitle}>Relatórios</h3>
-        <div className={styles.inlineForm}>
-          <label className={styles.filterField}>
-            Relatório
-            <select className={styles.control} value={kind} onChange={(e) => setKind(e.target.value as ReportKind)}>
-              {KINDS.map((k) => (
-                <option key={k} value={k}>{REPORT_LABEL[k]}</option>
-              ))}
-            </select>
-          </label>
-          {usesMonths && (
-            <label className={styles.filterField}>
-              Meses
-              <select className={styles.control} value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-                {[3, 6, 12, 24].map((m) => (
-                  <option key={m} value={m}>Últimos {m}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {usesRange && (
-            <>
-              <label className={styles.filterField}>
-                De
-                <input className={styles.control} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label className={styles.filterField}>
-                Até
-                <input className={styles.control} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-            </>
-          )}
-          {kind === "statement" && (
-            <label className={styles.filterField}>
-              Conta
-              <select className={styles.control} value={account?.id ?? ""} onChange={(e) => setAccountId(e.target.value)}>
-                {movable.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {kind === "pj-management" && !profileId && (
-            <label className={styles.filterField}>
-              Perfil PJ
-              <select className={styles.control} value={pj?.id ?? ""} onChange={(e) => setPjId(e.target.value)}>
-                {pjProfiles.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
+      <div className={styles.reportBar}>
+        <Segmented label="Período" value={period} options={PERIODS} onChange={setPeriod} />
+        <Segmented label="Perfil do relatório" value={view ?? SIDE} options={options} onChange={pick} />
+        <Segmented
+          label="Regime"
+          value={regime}
+          options={[["accrual", "Competência"], ["cash", "Caixa"]]}
+          onChange={setRegime}
+        />
+        <Button onClick={() => setExporting(true)}>Exportar CSV</Button>
+      </div>
+      <p className={styles.tileNote}>
+        {regime === "accrual"
+          ? "Competência: cada valor entra na data do lançamento."
+          : "Caixa: cada valor entra na data em que foi pago ou recebido (cartão sai no pagamento da fatura)."}
+      </p>
+
+      {all.error && (
+        <EmptyState title="Não deu para carregar" message={all.error.message} actions={[{ label: "Tentar de novo", onClick: all.reload }]} />
+      )}
+      {!all.error && !all.data && <SkeletonRows rows={4} label="Gerando o relatório" />}
+
+      {single && (
+        <>
+          <Kpis current={single.current} previous={single.previous} span={span} />
+          <Chart title={`Receitas × despesas · ${single.profile.name}`} rows={single.current} />
+        </>
+      )}
+      {side && data.length > 0 && (
+        <div className={styles.cols}>
+          {data.map((d) => (
+            <div key={d.profile.id}>
+              <Chart title={`Receitas × despesas · ${d.profile.name}`} rows={d.current} />
+            </div>
+          ))}
         </div>
-        {kind === "pj-management" && !pj && (
-          <EmptyState title="Escolha um perfil PJ" message="O resultado gerencial vale só para perfis de empresa." />
-        )}
-        {loading && <SkeletonRows rows={3} label="Gerando o relatório" />}
-        {!loading && result !== null && result.kind === kind && (
-          <ReportBody kind={kind} data={result.data} />
-        )}
-      </section>
+      )}
+
+      {all.data && (
+        <div className={styles.cols}>
+          <div>
+            {shown.map((d) => (
+              <Categories
+                key={d.profile.id}
+                profile={d.profile}
+                showName={side}
+                from={from}
+                to={to}
+                months={months}
+                version={version}
+              />
+            ))}
+            {single && months === 1 && <Daily profileId={single.profile.id} version={version} />}
+          </div>
+          <div>
+            <section className={styles.panelPad} aria-label="Perfis lado a lado">
+              <h2 className={styles.panelTitle}>PF × PJ, lado a lado</h2>
+              <div className={styles.tableWrapPlain} role="region" aria-label="Comparação entre perfis" tabIndex={0}>
+                <table className={styles.miniTable}>
+                  <thead>
+                    <tr>
+                      <th>Perfil</th>
+                      <th>Receitas</th>
+                      <th>Despesas</th>
+                      <th>Resultado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.map((d) => (
+                      <tr key={d.profile.id}>
+                        <th scope="row">{d.profile.name}</th>
+                        <td>{formatCents(total(d.current, "income"))}</td>
+                        <td>{formatCents(total(d.current, "expense"))}</td>
+                        <td>{formatCents(total(d.current, "income") - total(d.current, "expense"))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className={styles.tileNote}>Sem total somado: o pró-labore sai da PJ e entra na PF.</p>
+            </section>
+            {shown
+              .filter((d) => d.profile.kind === "pj")
+              .map((d) => (
+                <Managerial key={d.profile.id} profile={d.profile} from={from} to={to} version={version} />
+              ))}
+            {shown.map((d) => (
+              <Biggest
+                key={d.profile.id}
+                profile={d.profile}
+                showName={side}
+                from={from}
+                to={to}
+                regime={regime}
+                version={version}
+                categories={categories}
+                accounts={accounts}
+                profiles={profiles}
+                onChanged={onChanged}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className={styles.panelPad}>
+        <Button onClick={() => setTables((v) => !v)} aria-expanded={tables}>
+          {tables ? "Fechar os relatórios em tabela" : "Todos os relatórios (extrato, patrimônio, faturas…)"}
+        </Button>
+        {tables && <ReportTables profiles={profiles} profileId={profileId} accounts={accounts} />}
+      </div>
       <PeriodsSection profiles={profiles} profileId={profileId} />
+
+      {exporting && (
+        <ExportCsvModal
+          filter={{ ...(view && view !== SIDE ? { profileId: view } : {}), dateFrom: from, dateTo: to }}
+          onClose={() => setExporting(false)}
+        />
+      )}
     </div>
   );
 }
 
-function ReportBody({ kind, data }: { kind: ReportKind; data: unknown }) {
-  switch (kind) {
-    case "cash-flow": {
-      const rows = (data as { rows: CashFlowRow[] }).rows;
-      return (
-        <Table caption="Fluxo de caixa por mês" head={["Mês", "Entradas (R$)", "Saídas (R$)", "Saldo do mês (R$)"]}>
-          {rows.map((r) => (
-            <tr key={r.month}>
-              <td>{monthTitle(r.month)}</td>
-              {money(r.inflowCents)}
-              {money(r.outflowCents)}
-              {money(r.netCents)}
-            </tr>
-          ))}
-        </Table>
-      );
-    }
-    case "accrual": {
-      const rows = (data as { rows: AccrualRow[] }).rows;
-      return (
-        <Table caption="Resultado por competência" head={["Mês", "Receitas (R$)", "Despesas (R$)", "Resultado (R$)"]}>
-          {rows.map((r) => (
-            <tr key={r.month}>
-              <td>{monthTitle(r.month)}</td>
-              {money(r.incomeCents)}
-              {money(r.expenseCents)}
-              {money(r.resultCents)}
-            </tr>
-          ))}
-        </Table>
-      );
-    }
-    case "statement": {
-      const s = data as StatementReport;
-      return (
-        <>
-          <p>Saldo inicial <strong>{formatCents(s.openingCents)}</strong> · saldo final <strong>{formatCents(s.closingCents)}</strong></p>
-          <Table caption="Extrato da conta" head={["Data", "Movimento", "Valor (R$)", "Saldo (R$)"]}>
-            {s.rows.map((r, i) => (
-              <tr key={`${r.date}-${i}`}>
-                <td>{fmtDate(r.date)}</td>
-                <td>{r.description}</td>
-                {money(r.amountCents)}
-                {money(r.balanceCents)}
-              </tr>
-            ))}
-          </Table>
-        </>
-      );
-    }
-    case "by-category": {
-      const c = data as CategoryReport;
-      return (
-        <>
-          <p>Total <strong>{formatCents(c.totalCents)}</strong></p>
-          <Table caption="Por categoria" head={["Categoria", "Total (R$)", "% do total", "Lançamentos"]}>
-            {c.rows.map((r) => (
-              <tr key={r.categoryId ?? r.name}>
-                <td><span className={styles.dot} style={{ background: r.color }} aria-hidden="true" /> {r.name}</td>
-                {money(r.totalCents)}
-                <td className={styles.num}>{r.share === null ? "—" : `${Math.round(r.share * 100)}%`}</td>
-                <td className={styles.num}>{r.count}</td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      );
-    }
-    case "net-worth": {
-      const n = data as NetWorthReport;
-      return (
-        <>
-          <p>
-            Saldos das contas <strong>{formatCents(n.liquidCents)}</strong> · dívida de cartões{" "}
-            <strong>{formatCents(n.cardDebtCents)}</strong> · posição líquida <strong>{formatCents(n.netPositionCents)}</strong>
-          </p>
-          <Table caption="Saldo das contas ao fim de cada mês" head={["Mês", "Saldo (R$)"]}>
-            {n.series.map((r) => (
-              <tr key={r.month}>
-                <td>{monthTitle(r.month)}</td>
-                {money(r.liquidCents)}
-              </tr>
-            ))}
-          </Table>
-        </>
-      );
-    }
-    case "budget-vs-actual": {
-      const months = (data as { months: BudgetVsActualMonth[] }).months;
-      return (
-        <Table caption="Orçamento × realizado" head={["Mês", "Orçamento (R$)", "Gasto nas categorias orçadas (R$)", "Gasto total (R$)", "Estouraram"]}>
-          {months.map((m) => (
-            <tr key={m.month}>
-              <td>{monthTitle(m.month)}</td>
-              {money(m.budgetCents)}
-              {money(m.spentInBudgetedCents)}
-              {money(m.spentCents)}
-              <td>{m.overBudget.length ? m.overBudget.join(", ") : "—"}</td>
-            </tr>
-          ))}
-        </Table>
-      );
-    }
-    case "future-invoices": {
-      const f = data as FutureInvoicesReport;
-      return (
-        <>
-          <p>Total a pagar nas faturas <strong>{formatCents(f.totalCents)}</strong></p>
-          <Table caption="Faturas a pagar" head={["Cartão", "Fatura", "Vence em", "Falta (R$)"]}>
-            {f.invoices.map((i) => (
-              <tr key={`${i.cardName}-${i.ref}`}>
-                <td>{i.cardName}</td>
-                <td>{monthTitle(i.ref)}</td>
-                <td>{fmtDate(i.dueDate)}</td>
-                {money(i.remainingCents)}
-              </tr>
-            ))}
-          </Table>
-        </>
-      );
-    }
-    case "payables-receivables": {
-      const p = data as PayablesReceivablesReport;
-      const groups: [string, keyof typeof p.payable][] = [
-        ["Atrasado", "overdue"],
-        ["Próximos 7 dias", "next7Days"],
-        ["Em até 30 dias", "next30Days"],
-        ["Depois", "later"],
-      ];
-      return (
-        <div className={styles.grid2}>
-          {([["A pagar", p.payable], ["A receber", p.receivable]] as const).map(([title, group]) => (
-            <section key={title} aria-label={title}>
-              <h4 className={styles.cardTitle}>{title}: {formatCents(group.totalCents)}</h4>
-              <Table caption={title} head={["Faixa", "Itens", "Total (R$)"]}>
-                {groups.map(([label, key]) => (
-                  <tr key={key}>
-                    <td>{label}</td>
-                    <td className={styles.num}>{(group[key] as { count: number }).count}</td>
-                    {money((group[key] as { totalCents: number }).totalCents)}
-                  </tr>
-                ))}
-              </Table>
-            </section>
-          ))}
-        </div>
-      );
-    }
-    case "transfers": {
-      const t = data as TransfersReport;
-      return (
-        <>
-          <p>Total movido entre contas <strong>{formatCents(t.totalCents)}</strong> (não é receita nem despesa)</p>
-          <Table caption="Transferências por tipo" head={["Tipo", "De", "Para", "Lançamentos", "Total (R$)"]}>
-            {t.rows.map((r, i) => (
-              <tr key={`${r.kind}-${i}`}>
-                <td>{TRANSFER_KIND_LABEL[r.kind as TransferKind] ?? r.kind}</td>
-                <td>{r.fromProfile}</td>
-                <td>{r.toProfile}</td>
-                <td className={styles.num}>{r.count}</td>
-                {money(r.totalCents)}
-              </tr>
-            ))}
-          </Table>
-        </>
-      );
-    }
-    case "pj-management": {
-      const r = data as PjReport;
-      return (
-        <>
-          <p className={styles.budgetNote} role="note">{r.disclaimer}</p>
-          <Table caption="Resultado gerencial" head={["Linha", "Valor (R$)"]}>
-            <tr><td>Receita bruta</td>{money(r.incomeCents)}</tr>
-            <tr><td>Provisão de impostos{r.taxProvisionBps !== null ? ` (${r.taxProvisionBps / 100}%)` : " (não configurada)"}</td>{money(-r.taxProvisionCents)}</tr>
-            <tr><td>Custos fixos</td>{money(-r.costs.fixed)}</tr>
-            <tr><td>Custos variáveis</td>{money(-r.costs.variable)}</tr>
-            <tr><td>Custos sem classificação</td>{money(-r.costs.unclassified)}</tr>
-            <tr><td>Pró-labore</td>{money(-r.proLaboreCents)}</tr>
-            <tr><th scope="row">Resultado operacional gerencial</th>{money(r.operatingResultCents)}</tr>
-          </Table>
-          <p>
-            Margem gerencial <strong>{r.margin === null ? "—" : `${(r.margin * 100).toFixed(1).replace(".", ",")}%`}</strong> · distribuição de
-            lucros no período {formatCents(r.profitDistributionCents)} (não é custo)
-          </p>
-          {r.byClient.length > 0 && (
-            <Table caption="Por cliente" head={["Cliente", "Receita (R$)", "Custos (R$)", "Resultado (R$)"]}>
-              {r.byClient.map((c) => (
-                <tr key={c.name ?? ""}>
-                  <td>{c.name}</td>
-                  {money(c.incomeCents)}
-                  {money(c.expenseCents)}
-                  {money(c.resultCents)}
-                </tr>
-              ))}
-            </Table>
-          )}
-          {r.byProject.length > 0 && (
-            <Table caption="Por projeto" head={["Projeto", "Receita (R$)", "Custos (R$)", "Resultado (R$)"]}>
-              {r.byProject.map((c) => (
-                <tr key={c.name ?? ""}>
-                  <td>{c.name}</td>
-                  {money(c.incomeCents)}
-                  {money(c.expenseCents)}
-                  {money(c.resultCents)}
-                </tr>
-              ))}
-            </Table>
-          )}
-        </>
-      );
-    }
-  }
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className={styles.pills} role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={value === v} className={value === v ? `${styles.pill} ${styles.pillOn}` : styles.pill} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
 }
 
-// --- fechamento mensal ------------------------------------------------------------------------
-
-function PeriodsSection({ profiles, profileId }: { profiles: FinProfile[]; profileId: string | undefined }) {
-  const { toast, toastError } = useToast();
-  const uid = useId();
-  const active = profiles.filter((p) => !p.archived);
-  const target = profileId ?? active[0]?.id;
-  const periods = useFinancePeriods(target);
-  const [reopening, setReopening] = useState<string | null>(null);
-  const months = Array.from({ length: 12 }, (_, i) => shiftMonth(currentMonth(), -(i + 1)));
-  const closed = new Map((periods.data ?? []).filter((p) => p.closed).map((p) => [p.month.slice(0, 7), p] as [string, PeriodState]));
-
-  async function close(month: string) {
-    if (!target) return;
-    try {
-      await financeService.closePeriod(target, month);
-      toast(`${monthTitle(month)} fechado`);
-      periods.reload();
-    } catch (err) {
-      toastError(err, "Não foi possível fechar o mês");
-    }
-  }
-
+function Kpis({ current, previous, span }: { current: MonthTotals[]; previous: MonthTotals[]; span: string }) {
+  const income = total(current, "income");
+  const expense = total(current, "expense");
+  const result = income - expense;
+  const versus = (now: number, before: number) =>
+    previous.length ? ` · ${formatDelta(deltaPercent(now, before))} vs. período anterior` : "";
+  const cards: [string, number, string, string][] = [
+    ["Receitas", income, styles.positive!, `${span}${versus(income, total(previous, "income"))}`],
+    ["Despesas", expense, styles.negative!, `${span}${versus(expense, total(previous, "expense"))}`],
+    ["Resultado", result, result >= 0 ? styles.positive! : styles.negative!, income > 0 ? `${Math.round((result / income) * 100)}% da receita` : "sem receita no período"],
+    ["Média mensal de gastos", Math.round(expense / Math.max(1, current.length)), "", span],
+  ];
   return (
-    <section className={`${styles.card} ${styles.sectionGap}`} aria-labelledby={`${uid}-close`}>
-      <h3 id={`${uid}-close`} className={styles.cardTitle}>
-        Fechamento mensal — {profiles.find((p) => p.id === target)?.name ?? "—"}
-      </h3>
-      <p className={styles.budgetNote}>
-        Mês fechado não aceita criar, alterar nem excluir lançamentos, transferências, ajustes e pagamentos daquele mês.
-        Reabrir exige sua senha e um motivo, e fica registrado.
-      </p>
-      <ul className={styles.list} aria-label="Meses">
-        {months.map((m) => {
-          const lock = closed.get(m);
-          return (
-            <li key={m} className={styles.listItem}>
-              <span className={styles.listMain}>
-                {monthTitle(m)} <span className={styles.listMeta}>· {lock ? "fechado" : "aberto"}</span>
-              </span>
-              {lock ? (
-                <Button onClick={() => setReopening(m)} aria-label={`Reabrir ${monthTitle(m)}`}>Reabrir</Button>
-              ) : (
-                <Button onClick={() => void close(m)} aria-label={`Fechar ${monthTitle(m)}`}>Fechar mês</Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {reopening && target && (
-        <ReopenModal
-          profileId={target}
-          month={reopening}
-          onClose={() => setReopening(null)}
-          onDone={() => periods.reload()}
-        />
-      )}
+    <section className={styles.tiles} aria-label="Resumo do período">
+      {cards.map(([label, value, tone, note]) => (
+        <div key={label} className={styles.tile}>
+          <h2 className={styles.tileLabel}>{label}</h2>
+          <p className={`${styles.tileValueSm} ${tone}`}>{formatCents(value)}</p>
+          <p className={styles.tileNote}>{note}</p>
+        </div>
+      ))}
     </section>
   );
 }
 
-function ReopenModal({
-  profileId,
-  month,
-  onClose,
-  onDone,
-}: {
-  profileId: string;
-  month: string;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const { toast, toastError } = useToast();
-  const uid = useId();
-  const [reason, setReason] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+const short = (month: string) => monthName(month).slice(0, 3);
 
-  async function save() {
-    setBusy(true);
-    try {
-      const token = await financeService.reauth(password);
-      await financeService.reopenPeriod(profileId, month, reason.trim(), token);
-      toast(`${monthTitle(month)} reaberto`);
-      onDone();
-      onClose();
-    } catch (err) {
-      toastError(err, "Não foi possível reabrir o mês");
-    } finally {
-      setPassword("");
-      setBusy(false);
-    }
-  }
-
+function Chart({ title, rows }: { title: string; rows: MonthTotals[] }) {
+  const max = Math.max(1, ...rows.flatMap((r) => [r.income, r.expense]));
   return (
-    <Modal title="Reabrir o mês?" subtitle={monthTitle(month)} onClose={onClose}>
-      <div className={form.form}>
-        <div className={form.field}>
-          <label className={form.label} htmlFor={`${uid}-reason`}>Motivo</label>
-          <input id={`${uid}-reason`} className={form.input} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </div>
-        <div className={form.field}>
-          <label className={form.label} htmlFor={`${uid}-pwd`}>Senha</label>
-          <input id={`${uid}-pwd`} className={form.input} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <div className={form.actions}>
-          <Button onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={busy || !reason.trim() || !password}>
-            Reabrir
-          </Button>
-        </div>
+    <section className={styles.panelPad} aria-label={title}>
+      <h2 className={styles.panelTitle}>{title}</h2>
+      <div className={styles.bars} aria-hidden="true">
+        {rows.map((r) => (
+          <div key={r.month} className={styles.barsMonth}>
+            <div className={styles.barsPair}>
+              <span className={styles.barIn} style={{ height: `${barRatio(r.income, max) * 100}%` }} />
+              <span className={styles.barOut} style={{ height: `${barRatio(r.expense, max) * 100}%` }} />
+            </div>
+            <span className={styles.tileNote}>{short(r.month)}</span>
+          </div>
+        ))}
       </div>
-    </Modal>
+      <p className={styles.tileNote} aria-hidden="true">
+        <span className={`${styles.dot} ${styles.barIn}`} />Receitas <span className={`${styles.dot} ${styles.barOut}`} />Despesas
+      </p>
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr><th scope="col">Mês</th><th scope="col">Receitas</th><th scope="col">Despesas</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.month}>
+                <th scope="row">{monthTitle(r.month)}</th>
+                <td>{formatCents(r.income)}</td>
+                <td>{formatCents(r.expense)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Categories({
+  profile,
+  showName,
+  from,
+  to,
+  months,
+  version,
+}: {
+  profile: FinProfile;
+  showName: boolean;
+  from: string;
+  to: string;
+  months: number;
+  version: number;
+}) {
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const report = useAsyncResource(async () => {
+    const before = previousDay(from);
+    const load = (dateFrom: string, dateTo: string) =>
+      financeService.report<CategoryReport>("by-category", { profile_id: profile.id, date_from: dateFrom, date_to: dateTo, kind });
+    const [now, previous] = await Promise.all([
+      load(from, to),
+      load(`${shiftMonth(from.slice(0, 7), -months)}-01`, before),
+    ]);
+    return { now, previous };
+  }, [profile.id, from, to, months, kind, version]);
+  const rows = report.data?.now.rows ?? [];
+  const max = Math.max(1, ...rows.map((r) => r.totalCents));
+  const past = new Map((report.data?.previous.rows ?? []).map((r) => [r.categoryId ?? r.name, r.totalCents]));
+  const title = `${kind === "expense" ? "Para onde foi o dinheiro" : "De onde veio o dinheiro"}${showName ? ` · ${profile.name}` : ""}`;
+  return (
+    <section className={styles.panelPad} aria-label={title}>
+      <div className={styles.sectionHead}>
+        <h2 className={styles.panelTitle}>{title}</h2>
+        <Segmented label={`Tipo (${profile.name})`} value={kind} options={[["expense", "Despesas"], ["income", "Receitas"]]} onChange={setKind} />
+      </div>
+      {report.error ? (
+        <p className={styles.empty}>Não foi possível carregar as categorias.</p>
+      ) : !report.data ? (
+        <SkeletonRows rows={3} label="Carregando as categorias" />
+      ) : rows.length === 0 ? (
+        <p className={styles.empty}>Sem lançamentos no período.</p>
+      ) : (
+        <ul className={styles.catList}>
+          {rows.map((r) => {
+            const delta = deltaPercent(r.totalCents, past.get(r.categoryId ?? r.name) ?? 0);
+            const bad = delta !== null && (kind === "expense" ? delta > 0 : delta < 0);
+            return (
+              <li key={r.categoryId ?? r.name}>
+                <div className={styles.catHead}>
+                  <span className={styles.catName}>
+                    <span className={styles.dot} style={{ background: r.color }} aria-hidden="true" />
+                    {r.name}
+                    <span className={styles.rowMeta}> {r.share === null ? "" : `${Math.round(r.share * 100)}%`}</span>
+                  </span>
+                  <span>
+                    <strong>{formatCents(r.totalCents)}</strong>{" "}
+                    <span className={bad ? styles.negative : styles.rowMeta}>{delta === null ? "" : formatDelta(delta)}</span>
+                  </span>
+                </div>
+                <div className={styles.track} aria-hidden="true">
+                  <div className={styles.fill} style={{ width: `${barRatio(r.totalCents, max) * 100}%`, background: r.color }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className={styles.tileNote}>Categorias por competência.</p>
+    </section>
+  );
+}
+
+function Daily({ profileId, version }: { profileId: string; version: number }) {
+  const dashboard = useAsyncResource(() => financeService.dashboard(currentMonth(), profileId), [profileId, version]);
+  const daily = dashboard.data?.daily ?? [];
+  if (daily.length === 0) return null;
+  return (
+    <section className={styles.panelPad} aria-label="Movimento por dia">
+      <h2 className={styles.panelTitle}>Movimento por dia</h2>
+      <ul className={styles.lines}>
+        {daily.map((d) => (
+          <li key={d.date} className={styles.line}>
+            <span>{dayMonth(d.date)}</span>
+            <span className={styles.rowActions}>
+              {d.expense > 0 && <span className={styles.negative}>− {formatCents(d.expense)}</span>}
+              {d.income > 0 && <span className={styles.positive}>+ {formatCents(d.income)}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Managerial({ profile, from, to, version }: { profile: FinProfile; from: string; to: string; version: number }) {
+  const [detail, setDetail] = useState(false);
+  const report = useAsyncResource(
+    () => financeService.report<PjReport>("pj-management", { profile_id: profile.id, date_from: from, date_to: to }),
+    [profile.id, from, to, version],
+  );
+  const r = report.data && report.data.costs ? report.data : null;
+  if (!r) return report.error ? <p className={styles.empty}>Não foi possível carregar o gerencial PJ.</p> : null;
+  const lines: [string, number][] = [
+    [`Provisão de imposto${r.taxProvisionBps !== null ? ` (${r.taxProvisionBps / 100}%)` : " (não configurada)"}`, r.taxProvisionCents],
+    ["Custos fixos", r.costs.fixed],
+    ["Custos variáveis", r.costs.variable],
+    ["Custos sem classificação", r.costs.unclassified],
+    ["Pró-labore", r.proLaboreCents],
+    ["Resultado operacional", r.operatingResultCents],
+  ];
+  return (
+    <section className={styles.panelPad} aria-label="Gerencial PJ">
+      <h2 className={styles.panelTitle}>Gerencial PJ</h2>
+      <ul className={styles.lines}>
+        {lines.map(([label, value]) => (
+          <li key={label} className={styles.line}>
+            <span>{label}</span>
+            <span>{formatCents(value)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.tileNote}>
+        Margem {r.margin === null ? "—" : `${(r.margin * 100).toFixed(1).replace(".", ",")}%`} · lucros distribuídos{" "}
+        {formatCents(r.profitDistributionCents)} (não é custo). {r.disclaimer}
+      </p>
+      <Button onClick={() => setDetail((v) => !v)} aria-expanded={detail}>Ver por cliente e projeto</Button>
+      {detail &&
+        ([["Por cliente", r.byClient], ["Por projeto", r.byProject]] as const).map(([title, rows]) => (
+          <div key={title}>
+            <h3 className={styles.lineTitle}>{title}</h3>
+            {rows.length === 0 ? (
+              <p className={styles.empty}>Nada informado no período.</p>
+            ) : (
+              <ul className={styles.lines}>
+                {rows.map((c) => (
+                  <li key={c.name ?? ""} className={styles.line}>
+                    <span>{c.name}</span>
+                    <span className={styles.rowMeta}>
+                      receita {formatCents(c.incomeCents)} · custos {formatCents(c.expenseCents)} · resultado {formatCents(c.resultCents)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+    </section>
+  );
+}
+
+function Biggest({
+  profile,
+  showName,
+  from,
+  to,
+  regime,
+  version,
+  categories,
+  accounts,
+  profiles,
+  onChanged,
+}: {
+  profile: FinProfile;
+  showName: boolean;
+  from: string;
+  to: string;
+  regime: Regime;
+  version: number;
+  categories: FinCategory[];
+  accounts: FinAccount[];
+  profiles: FinProfile[];
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState<FinEntry | null>(null);
+  const list = useAsyncResource(
+    () =>
+      financeService.listEntries({
+        profileId: profile.id,
+        kind: "expense",
+        dateFrom: from,
+        dateTo: to,
+        sort: "amount",
+        ...(regime === "cash" ? { status: "paid" as const } : {}),
+        pageSize: 5,
+      }),
+    [profile.id, from, to, regime, version],
+  );
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  const items = list.data?.items ?? [];
+  const title = `Maiores despesas${showName ? ` · ${profile.name}` : ""}`;
+  return (
+    <section className={styles.panelPad} aria-label={title}>
+      <h2 className={styles.panelTitle}>{title}</h2>
+      {list.data && items.length === 0 && <p className={styles.empty}>Nenhuma despesa no período.</p>}
+      <ul className={styles.lines}>
+        {items.map((e) => (
+          <li key={e.id}>
+            <button type="button" className={`${styles.line} ${styles.lineButton}`} onClick={() => setOpen(e)} aria-haspopup="dialog">
+              <span className={styles.lineMain}>
+                <strong>{e.description}</strong>
+                <span className={styles.rowMeta}> · {dayMonth(e.entryDate)} · {names.get(e.categoryId ?? "") ?? "Sem categoria"}</span>
+              </span>
+              <span>{formatCents(e.amountCents)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <EntrySheets entry={open} categories={categories} accounts={accounts} profiles={profiles} onClose={() => setOpen(null)} onChanged={onChanged} />
+      )}
+    </section>
   );
 }

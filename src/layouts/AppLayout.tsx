@@ -54,6 +54,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
     .map((to) => sections.flatMap((s) => s.items).find((i) => i.to === to))
     .filter((i) => i !== undefined);
   const canCreateLead = bottomItems.some((i) => i.to === ROUTES.leads);
+  // No Financeiro a barra inferior é a dele; o menu do app volta para o topo.
+  const financeNav = showBottomNav && location.pathname === ROUTES.financeiro;
+  const financeTab = new URLSearchParams(location.search).get("aba") ?? "mes";
+  const financeLink = (aba: string, label: string, icon: Parameters<typeof NavIcon>[0]["name"], also: string[] = []) => (
+    <Link
+      to={aba === "mes" ? ROUTES.financeiro : `${ROUTES.financeiro}?aba=${aba}`}
+      aria-current={financeTab === aba || also.includes(financeTab) ? "page" : undefined}
+    >
+      <NavIcon name={icon} />
+      {label}
+    </Link>
+  );
   const [query, setQuery] = useState("");
 
   // Busca global (Etapa 4): Enter leva para Leads já filtrado.
@@ -236,7 +248,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
         <div className={styles.main}>
           <header className={styles.topbar}>
-            {!showBottomNav && (
+            {(!showBottomNav || financeNav) && (
             <button
               type="button"
               className={styles.menuToggle}
@@ -330,7 +342,23 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {showBottomNav && (
+      {financeNav && (
+        <nav className={styles.bottomNav} aria-label="Financeiro">
+          {financeLink("mes", "Mês", "agenda", ["painel", "lancamentos"])}
+          {financeLink("contas", "Contas", "finance", ["cartoes"])}
+          <Link
+            to={`${ROUTES.financeiro}?${financeTab === "mes" ? "" : `aba=${financeTab}&`}lancar=1`}
+            className={styles.bottomNew}
+          >
+            <span aria-hidden="true">+</span>
+            Lançar
+          </Link>
+          {financeLink("regras", "Regras", "settings")}
+          {financeLink("relatorios", "Relatórios", "reports")}
+        </nav>
+      )}
+
+      {showBottomNav && !financeNav && (
         <nav className={styles.bottomNav} aria-label="Atalhos">
           {bottomItems.map((item, index) => (
             <Fragment key={item.to}>

@@ -165,11 +165,21 @@ export interface FinEntry {
   invoiceRef: string | null;
   /** Estorno de compra no cartão: crédito na fatura (nunca receita). */
   isRefund: boolean;
+  /** Pagamento de uma dívida / criado pela confirmação de uma regra (nulos na maioria). */
+  debtId?: string | null;
+  ruleRunId?: string | null;
   /** Baixa efetiva (já aconteceu) × agendada (data futura); sem baixa = null. */
   paymentState: "effective" | "scheduled" | null;
   status: EntryStatus;
   /** Só após editar com `apply` ≠ "this": quantos itens da série mudaram. */
   affected?: number;
+}
+
+/** O que pode mudar junto com a baixa, numa operação só. */
+export interface PayExtras {
+  amountCents?: number;
+  accountId?: string;
+  notes?: string;
 }
 
 /** Em quais itens de uma série a edição vale. */
@@ -185,12 +195,16 @@ export interface EntryFilter {
   tag?: string;
   client?: string;
   project?: string;
+  /** Lixeira: só o que foi excluído. */
+  trash?: boolean;
   /** Só ocorrências de recorrência manual aguardando aprovação. */
   unconfirmed?: boolean;
   status?: EntryStatus;
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  /** `amount`: do maior para o menor valor (padrão: por data). */
+  sort?: "date" | "amount";
   page?: number;
   pageSize?: number;
 }

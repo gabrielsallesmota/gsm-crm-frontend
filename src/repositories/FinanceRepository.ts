@@ -31,7 +31,24 @@ import type {
   UpdateAccountInput,
   UpdateCategoryInput,
   UpdateEntryInput,
+  Frequency,
+  RecurrenceMode,
+  PayExtras,
 } from "../types/finance";
+import type {
+  ConfirmRunInput,
+  Debt,
+  DebtInput,
+  DebtPaymentInput,
+  DebtUpdate,
+  FinanceAlerts,
+  Projection,
+  Rule,
+  RuleInput,
+  RuleRun,
+  RunStatus,
+  Simulation,
+} from "../types/financeRules";
 import type { Page } from "../types/common";
 import type { FinanceOverview, PeriodState, ReportKind } from "../types/financeReports";
 
@@ -52,7 +69,16 @@ export interface FinanceRepository {
   /** `apply`: só este (padrão), este e os seguintes, ou a série toda (itens não pagos). */
   updateEntry(id: string, input: UpdateEntryInput, apply?: ApplyScope): Promise<FinEntry>;
   /** Baixa (data omitida = hoje). */
-  payEntry(id: string, paidAt?: string): Promise<FinEntry>;
+  payEntry(id: string, paidAt?: string, extras?: PayExtras): Promise<FinEntry>;
+  /** Tudo ou nada; o que já estava pago é contado em `skipped`. */
+  bulkPay(ids: string[], paidAt?: string): Promise<{ paid: number; skipped: number }>;
+  bulkDelete(ids: string[]): Promise<number>;
+  bulkRestore(ids: string[]): Promise<number>;
+  /** Vale para este e os próximos; `null` = parar de repetir. */
+  setRecurrence(
+    id: string,
+    recurrence: { frequency: Frequency; endDate?: string | null; mode: RecurrenceMode } | null,
+  ): Promise<FinEntry>;
   unpayEntry(id: string): Promise<FinEntry>;
   /** `series` apaga também as próximas ocorrências NÃO pagas da recorrência. */
   deleteEntry(id: string, series?: boolean): Promise<number>;
@@ -79,7 +105,14 @@ export interface FinanceRepository {
     input: { amountCents: number; date: string; reason: string },
   ): Promise<void>;
 
-  listTransfers(filter?: { profileId?: string; trash?: boolean }): Promise<FinTransfer[]>;
+  /** Tira um lançamento da lixeira. */
+  restoreEntry(id: string): Promise<FinEntry>;
+  listTransfers(filter?: {
+    profileId?: string;
+    trash?: boolean;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<FinTransfer[]>;
   createTransfer(input: CreateTransferInput): Promise<FinTransfer>;
   deleteTransfer(id: string): Promise<void>;
   restoreTransfer(id: string): Promise<FinTransfer>;
@@ -132,6 +165,31 @@ export interface FinanceRepository {
   contributeGoal(id: string, deltaCents: number): Promise<FinGoal>;
   createAccount(input: CreateAccountInput): Promise<FinAccount>;
   updateAccount(id: string, input: UpdateAccountInput): Promise<FinAccount>;
+
+  listRules(profileId?: string, trash?: boolean): Promise<Rule[]>;
+  createRule(input: RuleInput): Promise<Rule>;
+  updateRule(id: string, input: Partial<RuleInput>): Promise<Rule>;
+  deleteRule(id: string): Promise<void>;
+  restoreRule(id: string): Promise<Rule>;
+  listProposals(filter?: { profileId?: string; status?: RunStatus; month?: string }): Promise<RuleRun[]>;
+  confirmProposal(id: string, input?: ConfirmRunInput): Promise<RuleRun>;
+  ignoreProposal(id: string): Promise<RuleRun>;
+  reopenProposal(id: string): Promise<RuleRun>;
+  undoProposal(id: string): Promise<RuleRun>;
+  simulateRules(profileId: string, month: string): Promise<Simulation>;
+
+  listDebts(profileId?: string, includeArchived?: boolean, trash?: boolean): Promise<Debt[]>;
+  getDebt(id: string): Promise<Debt>;
+  createDebt(input: DebtInput): Promise<Debt>;
+  updateDebt(id: string, input: DebtUpdate): Promise<Debt>;
+  deleteDebt(id: string): Promise<void>;
+  restoreDebt(id: string): Promise<Debt>;
+  payDebt(id: string, input: DebtPaymentInput): Promise<Debt>;
+  undoDebtPayment(debtId: string, movementId: string): Promise<Debt>;
+  adjustDebt(id: string, input: { balanceCents: number; reason: string; date?: string }): Promise<Debt>;
+
+  alerts(profileId?: string): Promise<FinanceAlerts>;
+  projection(profileId?: string, days?: number): Promise<Projection>;
 
   /** Cartões ativos: limite, comprometido, fatura atual e próxima. */
   listCards(): Promise<CardOverview[]>;

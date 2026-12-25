@@ -2,27 +2,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/services/FinanceService", () => ({
-  financeService: {
-    listProfiles: vi.fn(),
-    overview: vi.fn(),
-    dashboard: vi.fn(),
-    listEntries: vi.fn(),
-    createEntries: vi.fn(),
-    listCategories: vi.fn(),
-    listAccounts: vi.fn(),
-    listCards: vi.fn(),
-    listTransfers: vi.fn(),
-    createTransfer: vi.fn(),
-    deleteTransfer: vi.fn(),
-    reconcile: vi.fn(),
-    createAccount: vi.fn(),
-  },
-}));
+vi.mock("../../src/services/FinanceService", async () => (await import("./support/financeApi")).financeApiMock());
 
 import { FinancePage } from "../../src/pages/FinancePage";
 import { financeService } from "../../src/services/FinanceService";
 import type { FinAccount, FinCategory, FinEntry, FinProfile, FinTransfer } from "../../src/types/finance";
+import { resetFinanceApi } from "./support/financeApi";
 import { STAFF, renderApp } from "./support/harness";
 
 const api = vi.mocked(financeService);
@@ -100,6 +85,7 @@ const CATEGORY: FinCategory = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetFinanceApi(api);
   api.overview.mockResolvedValue(OVERVIEW);
   api.listProfiles.mockResolvedValue(PROFILES);
   api.dashboard.mockRejectedValue(new Error("não usado nesta aba"));
@@ -115,12 +101,13 @@ const open = (route = "/financeiro?aba=contas") => renderApp(<FinancePage />, { 
 describe("Contas", () => {
   it("mostra saldo atual e previsto por conta (cartão fica de fora) e a soma", async () => {
     open();
-    const region = await screen.findByRole("region", { name: "Saldos das contas" });
+    const region = await screen.findByRole("list", { name: "Saldos das contas" });
     expect(within(region).getByText("Conta PJ")).toBeTruthy();
     expect(within(region).getByText(/R\$\s7\.000,00/)).toBeTruthy();
     expect(within(region).getByText(/previsto R\$\s6\.500,00/)).toBeTruthy();
     expect(within(region).queryByText("Cartão")).toBeNull();
-    expect(within(region).getByText(/Soma dos saldos/).textContent).toMatch(/R\$\s10\.100,00/);
+    expect(screen.getByText("Total nas contas").parentElement!.textContent).toMatch(/R\$\s10\.100,00/);
+    expect(screen.getByText(/posição líquida/).textContent).toMatch(/R\$\s24\.500,00/);
   });
 
   it("lista a transferência e explica que não é receita nem despesa", async () => {
@@ -184,17 +171,24 @@ describe("Contas", () => {
   it("conta nova leva instituição e saldo inicial", async () => {
     api.createAccount.mockResolvedValue(account({}));
     open("/financeiro?aba=categorias");
-    const section = await screen.findByRole("region", { name: "Contas e cartões" });
-    fireEvent.change(within(section).getByLabelText("Nome"), { target: { value: "Reserva" } });
-    fireEvent.change(within(section).getByLabelText("Instituição"), { target: { value: "Nubank" } });
-    fireEvent.change(within(section).getByLabelText("Saldo inicial"), { target: { value: "150000" } });
-    fireEvent.click(within(section).getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "+ Conta ou cartão" }));
+    const dialog = await screen.findByRole("dialog", { name: "Nova conta ou cartão" });
+    fireEvent.change(within(dialog).getByLabelText("Nome"), { target: { value: "Reserva" } });
+    fireEvent.change(within(dialog).getByLabelText("Instituição"), { target: { value: "Nubank" } });
+    fireEvent.change(within(dialog).getByLabelText("Saldo inicial"), { target: { value: "150000" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledTimes(1));
     expect(api.createAccount.mock.calls[0]![0]).toMatchObject({
       name: "Reserva",
       institution: "Nubank",
       initialBalanceCents: 150_000,
     });
+  });
+
+  it("'Ver lançamentos' abre o mês filtrado pela conta", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Ver lançamentos de Conta PJ" }));
+    expect(await screen.findByRole("tab", { name: "Mês", selected: true })).toBeTruthy();
   });
 });
 
@@ -229,45 +223,17 @@ describe("Tags e baixa agendada", () => {
   });
 
   it("mostra tags e baixa agendada na lista e filtra por tag", async () => {
-    api.listEntries.mockResolvedValue({ items: [entry()], total: 1, page: 1, pageSize: 50 });
-    open("/financeiro?aba=lancamentos");
-    const row = await screen.findByText("Hospedagem");
-    const cell = row.closest("td") as HTMLElement;
-    expect(cell.textContent).toMatch(/#infra #anual/);
-    expect(cell.textContent).toMatch(/baixa agendada/);
-    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "infra" } });
-    await waitFor(() =>
-      expect(api.listEntries).toHaveBeenLastCalledWith(expect.objectContaining({ tag: "infra" })),
-    );
-  });
-
-  it("o formulário envia as tags separadas por vírgula", async () => {
-    api.createEntries.mockResolvedValue([entry()]);
-    api.dashboard.mockResolvedValue({
-      month: "2031-03",
-      scope: "all",
-      kpis: { income: 1, expense: 1, result: 0, incomePaid: 0, incomePending: 1, expensePaid: 0, expensePending: 1, savingsRate: null, previous: { income: 0, expense: 0, result: 0 } },
-      byScope: { pf: { income: 0, expense: 0, result: 0 }, pj: { income: 0, expense: 0, result: 0 } },
-      series: [],
-      categories: { expense: [], income: [] },
-      pending: {
-        payableOverdue: { total: 0, count: 0 },
-        payableSoon: { total: 0, count: 0 },
-        receivableOverdue: { total: 0, count: 0 },
-        receivableSoon: { total: 0, count: 0 },
-        upcoming: [],
-      },
-      topExpenses: [],
-      daily: [],
+    api.listEntries.mockResolvedValue({
+      items: [entry(), entry({ id: "e2", description: "Outro", tags: [], paymentState: null })],
+      total: 2, page: 1, pageSize: 200,
     });
-    open("/financeiro");
-    fireEvent.click(await screen.findByRole("button", { name: "+ Novo lançamento" }));
-    const dialog = await screen.findByRole("dialog", { name: "Novo lançamento" });
-    fireEvent.change(within(dialog).getByLabelText("Descrição"), { target: { value: "Domínio" } });
-    fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "5000" } });
-    fireEvent.change(within(dialog).getByLabelText("Tags"), { target: { value: " infra, Anual ,," } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar lançamento" }));
-    await waitFor(() => expect(api.createEntries).toHaveBeenCalledTimes(1));
-    expect(api.createEntries.mock.calls[0]![0]).toMatchObject({ tags: ["infra", "Anual"] });
+    open("/financeiro?aba=lancamentos");
+    const row = (await screen.findByText("Hospedagem")).closest("li") as HTMLElement;
+    expect(row.textContent).toMatch(/#infra #anual/);
+    expect(row.textContent).toMatch(/Agendada/);
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "infra" } });
+    expect(screen.queryByText("Outro")).toBeNull();
+    expect(screen.getByText("Hospedagem")).toBeTruthy();
   });
 });

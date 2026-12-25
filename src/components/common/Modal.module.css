@@ -117,3 +117,33 @@
     padding-top: calc(18px + env(safe-area-inset-top, 0px));
   }
 }
+
+/* Painel lateral (edição rápida): encosta à direita no desktop; no celular sobe de baixo. */
+.sheetOverlay {
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.sheet {
+  width: min(460px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  background: var(--card-bg);
+  animation: none;
+}
+
+@media (max-width: 560px) {
+  .sheetOverlay {
+    align-items: flex-end;
+  }
+
+  .sheet {
+    width: 100%;
+    height: auto;
+    max-height: 92dvh;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+}

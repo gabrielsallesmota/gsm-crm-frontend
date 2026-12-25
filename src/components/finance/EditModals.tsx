@@ -27,6 +27,20 @@ export function CategoryEditModal({
   const [budget, setBudget] = useState((category.monthlyBudgetCents ?? 0) / 100);
   const [busy, setBusy] = useState(false);
 
+  async function archive() {
+    setBusy(true);
+    try {
+      await financeService.updateCategory(category.id, { archived: !category.archived });
+      toast(category.archived ? "Categoria reativada" : "Categoria arquivada");
+      onSaved();
+      onClose();
+    } catch (err) {
+      toastError(err, "Não foi possível atualizar a categoria");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save() {
     setBusy(true);
     try {
@@ -91,6 +105,7 @@ export function CategoryEditModal({
         )}
         <p className={form.hint}>A categoria pertence ao perfil em que foi criada e não muda de perfil.</p>
         <div className={form.actions}>
+          <Button onClick={() => void archive()} disabled={busy}>{category.archived ? "Desarquivar" : "Arquivar"}</Button>
           <Button onClick={onClose} disabled={busy}>Cancelar</Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy || !name.trim()}>
             {busy ? "Salvando…" : "Salvar"}
@@ -125,6 +140,20 @@ export function AccountEditModal({
   );
   const [busy, setBusy] = useState(false);
   const daysOk = !isCard || [closingDay, dueDay].every((d) => Number.isInteger(d) && d >= 1 && d <= 28);
+
+  async function archive() {
+    setBusy(true);
+    try {
+      await financeService.updateAccount(account.id, { archived: !account.archived });
+      toast(account.archived ? "Conta reativada" : "Conta arquivada");
+      onSaved();
+      onClose();
+    } catch (err) {
+      toastError(err, "Não foi possível atualizar a conta");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save() {
     setBusy(true);
@@ -191,6 +220,7 @@ export function AccountEditModal({
           </>
         )}
         <div className={form.actions}>
+          <Button onClick={() => void archive()} disabled={busy}>{account.archived ? "Desarquivar" : "Arquivar"}</Button>
           <Button onClick={onClose} disabled={busy}>Cancelar</Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy || !name.trim() || !daysOk}>
             {busy ? "Salvando…" : "Salvar"}

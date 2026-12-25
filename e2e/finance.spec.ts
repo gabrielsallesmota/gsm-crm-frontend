@@ -22,16 +22,7 @@ const VIEWPORTS = [
   { name: "desktop-1920x1080", width: 1920, height: 1080 },
 ] as const;
 const THEMES = ["light", "dark"] as const;
-const TABS = [
-  "painel",
-  "lancamentos",
-  "contas",
-  "cartoes",
-  "planejamento",
-  "importar",
-  "relatorios",
-  "categorias",
-] as const;
+const TABS = ["mes", "contas", "relatorios", "planejamento", "regras", "dividas", "mais"] as const;
 
 async function token(email: string): Promise<string> {
   const response = await fetch(`${API}/api/v1/auth/login`, {
@@ -86,6 +77,29 @@ async function seed(tok: string): Promise<void> {
   const biz = await acc(pj, "Conta Empresa", { initial_balance_cents: 1_200_000 });
   const entry = (profile: Profile, body: Record<string, unknown>) =>
     call(tok, "POST", "/entries", { profile_id: profile.id, entry_date: iso(0), ...body });
+  // Antes do salário: a regra de dízimo gera uma proposta quando a entrada é baixada.
+  await call(tok, "POST", "/rules", {
+    profile_id: pf.id,
+    name: "Dízimo",
+    trigger: "on_receipt",
+    source_account_id: bank.id,
+    base: { include_income: true },
+    destinations: [{ type: "expense", share_bps: 1000 }],
+  });
+  const debt = (
+    await call<Account>(tok, "POST", "/debts", { profile_id: pf.id, name: "Empréstimo fictício", original_cents: 800_000, balance_cents: 640_000 })
+  ).body;
+  await call(tok, "POST", "/rules", {
+    profile_id: pf.id,
+    name: "Sobra do mês",
+    trigger: "month_close",
+    source_account_id: bank.id,
+    base: { include_income: true },
+    destinations: [
+      { type: "save", account_id: savings.id, share_bps: 5000 },
+      { type: "debt", debt_id: debt.id, share_bps: 5000 },
+    ],
+  });
   await entry(pf, { kind: "income", amount_cents: 650_000, description: "Salário", paid_at: iso(0), account_id: bank.id });
   await entry(pf, { kind: "expense", amount_cents: 180_000, description: "Aluguel", paid_at: iso(0), account_id: bank.id });
   await entry(pf, { kind: "expense", amount_cents: 42_000, description: "Mercado", paid_at: iso(0), account_id: bank.id, tags: ["casa"] });
@@ -125,13 +139,14 @@ test("acesso: só o proprietário entra; outro membro da equipe e usuário comum
 test("o proprietário vê o painel; o outro membro da equipe vê tela de acesso restrito", async ({ page, browser }) => {
   await loginUi(page, OWNER);
   await page.goto("/financeiro");
-  await expect(page.getByRole("tab", { name: "Painel" })).toBeVisible();
-  await expect(page.getByText("Não foi possível carregar o painel")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Mês" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Lançamentos do mês" })).toBeVisible();
+  await expect(page.getByText("Não deu para carregar")).toHaveCount(0);
   const other = await browser.newPage();
   await loginUi(other, OTHER_STAFF);
   await other.goto("/financeiro");
-  await expect(other.getByText("Não foi possível carregar o painel")).toBeVisible();
-  await expect(other.getByText("Acesso restrito.")).toBeVisible();
+  await expect(other.getByText("Não deu para carregar")).toBeVisible();
+  await expect(other.getByText(/Acesso restrito\./)).toBeVisible();
   await other.close();
 });
 
@@ -202,4 +217,72 @@ for (const viewport of VIEWPORTS) {
       }
     });
   }
+}
+
+test("fluxos do dia a dia: proposta, baixa, lote, links antigos", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await loginUi(page, OWNER);
+
+  await page.goto("/financeiro?aba=regras");
+  await page.getByRole("button", { name: "Ver proposta Dízimo" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByRole("button", { name: "Desfazer Dízimo" })).toBeVisible();
+
+  await page.goto("/financeiro?aba=lancamentos");
+  const list = page.getByRole("region", { name: "Lançamentos do mês" });
+  await list.getByRole("button", { name: "Pagar Internet" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar pagamento" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await list.getByLabel("Selecionar Mercado").check();
+  await list.getByLabel("Selecionar Aluguel").check();
+  await page.getByRole("region", { name: "Selecionados" }).getByRole("button", { name: "Excluir" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir" }).click();
+  await expect(list.getByLabel("Selecionar Mercado")).toHaveCount(0);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(list.getByLabel("Selecionar Mercado")).toBeVisible();
+
+  await page.goto("/financeiro?aba=cartoes");
+  await expect(page.getByRole("tab", { name: "Contas e cartões" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Fatura de Cartão Fictício" })).toBeVisible();
+});
+
+test("celular: barra do Financeiro lança e navega, e o menu do app continua acessível", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await loginUi(page, OWNER);
+  await page.goto("/financeiro");
+  const nav = page.getByRole("navigation", { name: "Financeiro" });
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeVisible();
+  await nav.getByRole("link", { name: "Regras" }).click();
+  await expect(page.getByRole("button", { name: "+ Nova regra" })).toBeVisible();
+  await nav.getByRole("link", { name: "Lançar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Novo lançamento" });
+  await expect(dialog).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/lancar-320.png` });
+});
+
+for (const [name, width, height] of [["desktop", 1366, 768], ["celular", 390, 844]] as const) {
+  test(`painéis @ ${name}: capturas e axe`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await loginUi(page, OWNER);
+    const shot = async (file: string) => {
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+      await page.screenshot({ path: `${SHOTS}/painel-${file}-${name}.png` });
+      const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      const serious = violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`), file).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    };
+    await page.goto("/financeiro?lancar=1");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await shot("lancar");
+    await page.getByRole("region", { name: "Lançamentos do mês" }).getByRole("button", { name: /^Software/ }).click();
+    await shot("editar");
+    await page.goto("/financeiro?aba=regras");
+    await page.getByRole("button", { name: "+ Nova regra" }).click();
+    await shot("nova-regra");
+  });
 }

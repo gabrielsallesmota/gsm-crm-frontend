@@ -2,31 +2,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/services/FinanceService", () => ({
-  financeService: {
-    listProfiles: vi.fn(),
-    overview: vi.fn(),
-    dashboard: vi.fn(),
-    listEntries: vi.fn(),
-    listCategories: vi.fn(),
-    listAccounts: vi.fn(),
-    listCards: vi.fn(),
-    listRecurrences: vi.fn(),
-    endRecurrence: vi.fn(),
-    confirmEntry: vi.fn(),
-    listBudgets: vi.fn(),
-    setBudget: vi.fn(),
-    copyBudgets: vi.fn(),
-    listGoals: vi.fn(),
-    createGoal: vi.fn(),
-    updateGoal: vi.fn(),
-    contributeGoal: vi.fn(),
-  },
-}));
+vi.mock("../../src/services/FinanceService", async () => (await import("./support/financeApi")).financeApiMock());
 
 import { FinancePage } from "../../src/pages/FinancePage";
 import { financeService } from "../../src/services/FinanceService";
 import type { BudgetLine, FinEntry, FinGoal, FinProfile, FinRecurrence } from "../../src/types/finance";
+import { resetFinanceApi } from "./support/financeApi";
 import { STAFF, renderApp } from "./support/harness";
 
 const api = vi.mocked(financeService);
@@ -126,6 +107,7 @@ const PENDING: FinEntry = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetFinanceApi(api);
   api.overview.mockResolvedValue(OVERVIEW);
   api.listProfiles.mockResolvedValue(PROFILES);
   api.dashboard.mockRejectedValue(new Error("não usado"));
@@ -164,29 +146,61 @@ describe("Planejamento", () => {
     await waitFor(() => expect(api.endRecurrence).toHaveBeenCalledWith("r1"));
   });
 
-  it("mostra o orçamento do mês com a sobra e salva um valor novo ao sair do campo", async () => {
+  it("mostra o orçamento do mês com a sobra e salva um valor novo", async () => {
     api.setBudget.mockResolvedValue();
     open();
-    const row = (await screen.findByText("Alimentação")).closest("tr") as HTMLElement;
-    expect(within(row).getByText(/sobra passa adiante/)).toBeTruthy();
-    expect(within(row).getByText(/\+R\$\s30,00 da sobra/)).toBeTruthy();
-    const input = within(row).getByLabelText("Orçamento de Alimentação");
-    fireEvent.change(input, { target: { value: "50000" } });
-    fireEvent.focusOut(input);
-    await waitFor(() => expect(api.setBudget).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    const row = (await screen.findByText("Alimentação")).closest("li") as HTMLElement;
+    expect(row.textContent).toMatch(/sobra passa adiante/);
+    expect(row.textContent).toMatch(/\+R\$\s30,00 da sobra/);
+    expect(row.textContent).toMatch(/gasto R\$\s300,00 · restam R\$\s130,00/);
+    fireEvent.click(within(row).getByRole("button", { name: "Editar orçamento de Alimentação" }));
+    const dialog = await screen.findByRole("dialog", { name: "Orçamento de Alimentação" });
+    fireEvent.change(within(dialog).getByLabelText("Valor do mês"), { target: { value: "50000" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(api.setBudget).toHaveBeenCalledTimes(1));
     expect(api.setBudget).toHaveBeenCalledWith("c-food", expect.stringMatching(/^\d{4}-\d{2}$/), 50_000);
+  });
+
+  it("orçamento definido no mês pode voltar ao padrão", async () => {
+    api.setBudget.mockResolvedValue();
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar orçamento de Alimentação" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Voltar ao padrão" }));
+    await waitFor(() => expect(api.setBudget).toHaveBeenCalledWith("c-food", expect.any(String), null));
   });
 
   it("copia o mês anterior", async () => {
     api.copyBudgets.mockResolvedValue(2);
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Copiar mês anterior" }));
+    const button = (await screen.findByRole("button", { name: "Copiar do mês anterior" })) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
     await waitFor(() => expect(api.copyBudgets).toHaveBeenCalledTimes(1));
     const [profile, from, to, overwrite] = api.copyBudgets.mock.calls[0]!;
     expect(profile).toBe("p-pf");
     expect(from < to).toBe(true);
     expect(overwrite).toBeUndefined();
     expect(await screen.findByText(/2 orçamentos copiados/)).toBeTruthy();
+  });
+
+  it("mostra a projeção de 90 dias por perfil e avisa saldo negativo", async () => {
+    api.projection.mockResolvedValue({
+      startDate: "2031-03-01",
+      endDate: "2031-05-29",
+      profiles: [
+        {
+          profileId: "p-pf", name: "Pessoa Física", kind: "pf",
+          startBalanceCents: 100_000, endBalanceCents: 20_000, minBalanceCents: -5_000, minBalanceDate: "2031-04-10",
+          months: [{ month: "2031-03", inCents: 500_000, outCents: 580_000, endBalanceCents: 20_000 }],
+        },
+      ],
+    });
+    open();
+    const region = await screen.findByRole("region", { name: "Projeção de caixa" });
+    expect(await within(region).findByText("O saldo fica negativo no período.")).toBeTruthy();
+    expect(region.textContent).toMatch(/menor saldo -R\$\s50,00 em 10\/04\/2031/);
+    expect(api.projection).toHaveBeenCalledWith(undefined, 90);
   });
 
   it("mostra a reserva de emergência com os meses cobertos", async () => {
@@ -199,7 +213,8 @@ describe("Planejamento", () => {
   it("cria uma meta com valor-alvo e uma reserva em meses", async () => {
     api.createGoal.mockResolvedValue(GOAL);
     open();
-    const section = await screen.findByRole("region", { name: /Metas e reserva/ });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Nova meta" }));
+    let section = await screen.findByRole("dialog", { name: "Nova meta" });
     fireEvent.change(within(section).getByLabelText("Nome"), { target: { value: "Viagem" } });
     fireEvent.change(within(section).getByLabelText("Valor-alvo"), { target: { value: "800000" } });
     fireEvent.click(within(section).getByRole("button", { name: "Adicionar meta" }));
@@ -210,6 +225,8 @@ describe("Planejamento", () => {
       kind: "goal",
       targetCents: 800_000,
     });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Nova meta" }));
+    section = await screen.findByRole("dialog", { name: "Nova meta" });
     fireEvent.change(within(section).getByLabelText("Tipo"), { target: { value: "emergency" } });
     fireEvent.change(within(section).getByLabelText("Nome"), { target: { value: "Reserva PF" } });
     fireEvent.change(within(section).getByLabelText("Meses de despesa"), { target: { value: "9" } });
@@ -222,7 +239,7 @@ describe("Planejamento", () => {
     api.contributeGoal.mockResolvedValue(GOAL);
     const prompt = vi.spyOn(window, "prompt");
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Guardar em Reserva de emergência" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Aportar em Reserva de emergência" }));
     const dialog = await screen.findByRole("dialog", { name: "Guardar na meta" });
     fireEvent.change(within(dialog).getByLabelText(/Quanto guardar/), { target: { value: "250,50" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));

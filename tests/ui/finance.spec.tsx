@@ -1,37 +1,9 @@
-// Financeiro interno da GSM — página, painel, lançamentos e categorias com os componentes REAIS
+// Financeiro interno da GSM — página, mês, lançamentos, cartões e cadastros com os componentes REAIS
 // (jsdom). O serviço de API é substituído: nada aqui chama rede.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/services/FinanceService", () => ({
-  financeService: {
-    listProfiles: vi.fn(),
-    overview: vi.fn(),
-    createProfile: vi.fn(),
-    updateProfile: vi.fn(),
-    dashboard: vi.fn(),
-    listEntries: vi.fn(),
-    createEntries: vi.fn(),
-    updateEntry: vi.fn(),
-    payEntry: vi.fn(),
-    unpayEntry: vi.fn(),
-    deleteEntry: vi.fn(),
-    reauth: vi.fn(),
-    exportCsv: vi.fn(),
-    listCategories: vi.fn(),
-    createCategory: vi.fn(),
-    updateCategory: vi.fn(),
-    listAccounts: vi.fn(),
-    createAccount: vi.fn(),
-    updateAccount: vi.fn(),
-    listCards: vi.fn(),
-    listInvoices: vi.fn(),
-    getInvoice: vi.fn(),
-    payInvoice: vi.fn(),
-    undoInvoicePayment: vi.fn(),
-    refundPurchase: vi.fn(),
-  },
-}));
+vi.mock("../../src/services/FinanceService", async () => (await import("./support/financeApi")).financeApiMock());
 
 import { FinancePage } from "../../src/pages/FinancePage";
 import { financeService } from "../../src/services/FinanceService";
@@ -41,11 +13,11 @@ import type {
   FinCategory,
   FinEntry,
   FinProfile,
-  FinanceDashboard,
   InvoiceDetail,
   InvoiceSummary,
 } from "../../src/types/finance";
 import { currentMonth, todayIso } from "../../src/utils/finance";
+import { emptyAlerts, resetFinanceApi } from "./support/financeApi";
 import { STAFF, renderApp } from "./support/harness";
 
 const api = vi.mocked(financeService);
@@ -74,52 +46,25 @@ const CATEGORIES: FinCategory[] = [
   { id: "c-cli", profileId: PJ_ID, name: "Clientes (serviços)", kind: "income", scope: "pj", color: "#2ee66e", monthlyBudgetCents: null, archived: false, budgetRollover: false, costBehavior: null },
 ];
 
-function dashboard(overrides: Partial<FinanceDashboard> = {}): FinanceDashboard {
-  return {
-    month: "2031-03",
-    scope: "all",
-    kpis: {
-      income: 1_300_000,
-      expense: 220_000,
-      result: 1_080_000,
-      incomePaid: 900_000,
-      incomePending: 400_000,
-      expensePaid: 220_000,
-      expensePending: 0,
-      savingsRate: 0.83,
-      previous: { income: 500_000, expense: 0, result: 500_000 },
+const SIMULATION = {
+  profileId: PF_ID,
+  month: currentMonth(),
+  canConfirm: false,
+  receivedCents: 500_000,
+  expensesCents: 436_005,
+  transfersOutCents: 0,
+  onReceiptCents: 50_000,
+  leftoverCents: 13_995,
+  onReceipt: [],
+  rules: [
+    {
+      ruleId: "r1", ruleName: "Sobra", name: "Sobra", position: 2, status: "simulation" as const,
+      receivedCents: 0, expensesCents: 0, transfersOutCents: 0, priorRulesCents: 0, baseCents: 13_995, totalCents: 13_995,
+      items: [],
     },
-    byScope: {
-      pj: { income: 1_000_000, expense: 20_000, result: 980_000 },
-      pf: { income: 300_000, expense: 200_000, result: 100_000 },
-    },
-    series: Array.from({ length: 12 }, (_, i) => ({
-      month: `2030-${String(((i + 3) % 12) + 1).padStart(2, "0")}`,
-      income: i * 1000,
-      expense: i * 500,
-      result: i * 500,
-    })),
-    categories: {
-      expense: [
-        { categoryId: "c-soft", name: "Ferramentas e software", color: "#4aa3ff", total: 25_000, count: 2, budgetCents: 20_000, budgetUsed: 1.25 },
-        { categoryId: "c-home", name: "Moradia", color: "#f5b13d", total: 200_000, count: 1, budgetCents: null, budgetUsed: null },
-      ],
-      income: [{ categoryId: "c-cli", name: "Clientes (serviços)", color: "#2ee66e", total: 600_000, count: 1, budgetCents: null, budgetUsed: null }],
-    },
-    pending: {
-      payableOverdue: { total: 1000, count: 1 },
-      payableSoon: { total: 2000, count: 1 },
-      receivableOverdue: { total: 0, count: 0 },
-      receivableSoon: { total: 400_000, count: 1 },
-      upcoming: [
-        { id: "u1", description: "Servidor", kind: "expense", scope: "pj", amountCents: 1000, dueDate: "2031-03-05", overdue: true, category: "Servidor e hospedagem" },
-      ],
-    },
-    topExpenses: [{ id: "t1", description: "Aluguel", scope: "pf", amountCents: 200_000, entryDate: "2031-03-08", category: "Moradia" }],
-    daily: [{ date: "2031-03-08", income: 0, expense: 200_000 }],
-    ...overrides,
-  };
-}
+  ],
+  finalLeftoverCents: 0,
+};
 
 function entry(overrides: Partial<FinEntry> = {}): FinEntry {
   return {
@@ -154,12 +99,10 @@ function entry(overrides: Partial<FinEntry> = {}): FinEntry {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetFinanceApi(api);
   api.overview.mockResolvedValue(OVERVIEW);
   api.listProfiles.mockResolvedValue(PROFILES);
-  api.dashboard.mockResolvedValue(dashboard());
   api.listCategories.mockResolvedValue(CATEGORIES);
-  api.listAccounts.mockResolvedValue([]);
-  api.listCards.mockResolvedValue([]);
   api.listEntries.mockResolvedValue({ items: [entry()], total: 1, page: 1, pageSize: 50 });
 });
 
@@ -167,189 +110,323 @@ function open(route = "/financeiro") {
   return renderApp(<FinancePage />, { user: STAFF, route });
 }
 
-describe("Painel", () => {
-  it("mostra receitas, despesas, resultado, PF × PJ e a variação contra o mês anterior", async () => {
-    open();
-    expect(await screen.findByRole("heading", { name: "Receitas" })).toBeTruthy();
-    expect(screen.getAllByText(/R\$\s13\.000,00/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/R\$\s10\.800,00/)).toBeTruthy(); // resultado
-    expect(screen.getByText(/83% da receita sobra/)).toBeTruthy();
-    expect(screen.getByText("+160%")).toBeTruthy(); // receita 13.000 vs 5.000
-    const split = screen.getByRole("heading", { name: "PF × PJ" }).closest("section") as HTMLElement;
-    expect(within(split).getByText(/Resultado\s+R\$\s9\.800,00/)).toBeTruthy();
-    expect(within(split).getByText(/Resultado\s+R\$\s1\.000,00/)).toBeTruthy();
+const month = currentMonth();
+const day = (d: number) => `${month}-${String(d).padStart(2, "0")}`;
+
+const BANK_PJ: FinAccount = {
+  id: "bank1", profileId: PJ_ID, name: "Banco PJ", scope: "pj", kind: "conta", archived: false,
+  closingDay: null, dueDay: null, creditLimitCents: null, institution: null, payerAccountId: null,
+  initialBalanceCents: 0, initialBalanceDate: null, lastReconciledOn: null, lastReconciledBalanceCents: null,
+  balanceCents: 700_000, projectedCents: 650_000,
+};
+
+async function openMonth(route = "/financeiro") {
+  open(route);
+  return await screen.findByRole("region", { name: "Lançamentos do mês" });
+}
+
+describe("Mês", () => {
+  it("é a tela inicial: resumo sem somar perfis, grupos por situação e rodapé com o que entra", async () => {
+    api.listAccounts.mockResolvedValue([BANK_PJ]);
+    api.listEntries.mockResolvedValue({
+      items: [
+        entry({ id: "a", description: "Energia", entryDate: day(1), status: "overdue", dueDate: day(1) }),
+        entry({ id: "b", description: "Internet", entryDate: day(1), amountCents: 10_000 }),
+        entry({ id: "c", description: "Contrato", entryDate: day(1), kind: "income", amountCents: 500_000 }),
+        entry({ id: "d", description: "Domínio", entryDate: day(1), paidAt: day(1), status: "paid" }),
+      ],
+      total: 4, page: 1, pageSize: 200,
+    });
+    const list = await openMonth();
+    for (const group of ["Vencidas", "A pagar", "A receber", "Pagas"]) {
+      expect(within(list).getByRole("region", { name: group })).toBeTruthy();
+    }
+    const tiles = screen.getByRole("region", { name: "Resumo do mês" });
+    expect(tiles.textContent).toMatch(/R\$\s7\.000,00/); // saldo nas contas
+    expect(tiles.textContent).toMatch(/R\$\s250,00/); // a pagar: 150 + 100
+    expect(tiles.textContent).toMatch(/R\$\s150,00 já vencido/);
+    // sobra pelo vencimento, por perfil: 5.000 − 150 − 100 − 150 na PJ; nada na PF
+    expect(tiles.textContent).toMatch(/PJ R\$\s4\.600,00/);
+    expect(tiles.textContent).toMatch(/PF R\$\s0,00 · não somamos os perfis/);
+    expect(within(list).getByText(/Compras no cartão aparecem dentro da fatura/)).toBeTruthy();
   });
 
-  it("avisa orçamento estourado e lista pendências e o gráfico acessível por tabela", async () => {
-    open();
-    expect(await screen.findByText(/Orçamento R\$\s200,00 · 125% usado — estourou/)).toBeTruthy();
-    expect(screen.getByText("A pagar vencido")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Próximos vencimentos" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: /últimos 12 meses/ })).toBeTruthy();
-    expect(screen.getByRole("table", { name: /por mês/ })).toBeTruthy();
+  it("traz TODAS as páginas do mês", async () => {
+    api.listEntries.mockImplementation(async (filter) => ({
+      items: [entry({ id: `p${filter.page}`, description: `Página ${filter.page}` })],
+      total: 2, page: filter.page ?? 1, pageSize: 200,
+    }));
+    const list = await openMonth();
+    expect(within(list).getByText("Página 1")).toBeTruthy();
+    expect(within(list).getByText("Página 2")).toBeTruthy();
   });
 
-  it("tocar numa pendência abre as ações e dá baixa com a data escolhida", async () => {
-    api.payEntry.mockResolvedValue(entry({ id: "u1", paidAt: "2031-03-06", status: "paid" }));
+  it("compra de cartão não aparece solta: só a fatura, que abre as compras", async () => {
+    api.listAccounts.mockResolvedValue([CARD, BANK_PJ]);
+    api.listCards.mockResolvedValue([overview()]);
+    api.listInvoices.mockResolvedValue([invoice({ ref: month, dueDate: day(20) })]);
+    api.getInvoice.mockResolvedValue(detail());
+    api.listEntries.mockResolvedValue({
+      items: [entry({ id: "p1", description: "Notebook", accountId: "card1", invoiceRef: month })],
+      total: 1, page: 1, pageSize: 200,
+    });
+    const list = await openMonth();
+    expect(within(list).queryByText("Notebook")).toBeNull();
+    const row = within(list).getByRole("button", { name: /^Fatura Nubank PJ · 2 compras/ });
+    fireEvent.click(row);
+    expect(await within(list).findByRole("list", { name: "Compras da fatura" })).toBeTruthy();
+    expect(within(list).getByText("Notebook")).toBeTruthy();
+    fireEvent.click(within(list).getByRole("button", { name: /^Pagar Fatura Nubank PJ/ }));
+    expect(await screen.findByRole("dialog", { name: "Pagar a fatura?" })).toBeTruthy();
+  });
+
+  it("'Pagar' abre a baixa; sem mudar nada envia só a data, com mudança envia os extras", async () => {
+    api.payEntry.mockResolvedValue(entry({ status: "paid" }));
+    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02" })], total: 1, page: 1, pageSize: 200 });
+    await openMonth();
+    fireEvent.click(screen.getByRole("button", { name: "Pagar Ferramentas" }));
+    let dialog = await screen.findByRole("dialog", { name: "Pagar · Ferramentas" });
+    fireEvent.change(within(dialog).getByLabelText("Data do pagamento"), { target: { value: "2031-03-06" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar pagamento" }));
+    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("e1", "2031-03-06"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Pagar Ferramentas" }));
+    dialog = await screen.findByRole("dialog", { name: "Pagar · Ferramentas" });
+    fireEvent.change(within(dialog).getByLabelText("Valor pago"), { target: { value: "16000" } });
+    fireEvent.change(within(dialog).getByLabelText("Observação"), { target: { value: "com juros" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar pagamento" }));
+    await waitFor(() =>
+      expect(api.payEntry).toHaveBeenLastCalledWith("e1", todayIso(), { amountCents: 16_000, notes: "com juros" }),
+    );
+  });
+
+  it("lançamento futuro: a baixa sugere a data dele e fica fora do lote", async () => {
+    await openMonth();
+    fireEvent.click(screen.getByLabelText("Selecionar Ferramentas"));
+    const bar = screen.getByRole("region", { name: "Selecionados" });
+    expect(bar.textContent).toMatch(/1 com data futura/);
+    expect((within(bar).getByRole("button", { name: "Marcar como pagas" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pagar Ferramentas" }));
+    const dialog = await screen.findByRole("dialog", { name: "Pagar · Ferramentas" });
+    expect((within(dialog).getByLabelText("Data do pagamento") as HTMLInputElement).value).toBe("2031-03-02");
+  });
+
+  it("tocar na linha abre a edição com baixa, duplicar e excluir", async () => {
+    const list = await openMonth();
+    fireEvent.click(within(list).getByRole("button", { name: /^Ferramentas/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar despesa" });
+    expect(within(dialog).getByRole("button", { name: "Marcar como paga" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Duplicar" })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    const confirm = await screen.findByRole("dialog", { name: "Excluir lançamento?" });
+    api.deleteEntry.mockResolvedValue(1);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Excluir" }));
+    await waitFor(() => expect(api.deleteEntry).toHaveBeenCalledWith("e1", false));
+  });
+
+  it("lançamento pago oferece estornar a baixa", async () => {
+    api.listEntries.mockResolvedValue({ items: [entry({ paidAt: "2031-03-02", status: "paid" })], total: 1, page: 1, pageSize: 200 });
+    api.unpayEntry.mockResolvedValue(entry());
+    const list = await openMonth();
+    fireEvent.click(within(list).getByRole("button", { name: /^Ferramentas/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar despesa" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Estornar baixa/ }));
+    await waitFor(() => expect(api.unpayEntry).toHaveBeenCalledWith("e1"));
+  });
+
+  it("exclusão de lançamento de série oferece 'só este' e 'este e os próximos'", async () => {
+    api.listEntries.mockResolvedValue({
+      items: [entry({ recurrenceId: "r1", isFixed: true })],
+      total: 1, page: 1, pageSize: 200,
+    });
+    api.deleteEntry.mockResolvedValue(4);
+    const list = await openMonth();
+    fireEvent.click(within(list).getByRole("button", { name: /^Ferramentas/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir lançamento?" });
+    expect(within(dialog).getByText(/é assim que se encerra um lançamento fixo/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Este e os próximos" }));
+    await waitFor(() => expect(api.deleteEntry).toHaveBeenCalledWith("e1", true));
+  });
+
+  it("seleciona vários, soma, paga e exclui em lote com desfazer", async () => {
+    api.listEntries.mockResolvedValue({
+      items: [entry({ entryDate: "2020-03-02" }), entry({ id: "e2", description: "Internet", amountCents: 5_000, entryDate: "2020-03-02" })],
+      total: 2, page: 1, pageSize: 200,
+    });
+    api.bulkPay.mockResolvedValue({ paid: 2, skipped: 0 });
+    api.bulkDelete.mockResolvedValue(2);
+    api.bulkRestore.mockResolvedValue(2);
+    await openMonth();
+    fireEvent.click(screen.getByLabelText("Selecionar Ferramentas"));
+    fireEvent.click(screen.getByLabelText("Selecionar Internet"));
+    let bar = screen.getByRole("region", { name: "Selecionados" });
+    expect(bar.textContent).toMatch(/2 selecionados · R\$\s200,00/);
+    fireEvent.click(within(bar).getByRole("button", { name: "Marcar como pagas" }));
+    await waitFor(() => expect(api.bulkPay).toHaveBeenCalledWith(["e1", "e2"], todayIso()));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Selecionados" })).toBeNull());
+    fireEvent.click(await screen.findByLabelText("Selecionar Ferramentas"));
+    bar = screen.getByRole("region", { name: "Selecionados" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir os selecionados?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    await waitFor(() => expect(api.bulkDelete).toHaveBeenCalledWith(["e1"]));
+    fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(api.bulkRestore).toHaveBeenCalledWith(["e1"]));
+  });
+
+  it("falha no lote avisa que nada foi baixado e deixa tentar de novo", async () => {
+    api.bulkPay.mockRejectedValueOnce(new Error("conflito")).mockResolvedValue({ paid: 1, skipped: 0 });
+    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02" })], total: 1, page: 1, pageSize: 200 });
+    await openMonth();
+    fireEvent.click(screen.getByLabelText("Selecionar Ferramentas"));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar como pagas" }));
+    const failure = (await screen.findByText("Pagamento não registrado")).closest("div") as HTMLElement;
+    expect(failure.textContent).toMatch(/Nada foi baixado. conflito/);
+    fireEvent.click(within(failure).getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(api.bulkPay).toHaveBeenCalledTimes(2));
+  });
+
+  it("busca, tipo e filtros", async () => {
+    api.listEntries.mockResolvedValue({
+      items: [entry({ tags: ["infra"] }), entry({ id: "e2", description: "Contrato", kind: "income" })],
+      total: 2, page: 1, pageSize: 200,
+    });
+    const list = await openMonth();
+    fireEvent.click(within(list).getByRole("button", { name: "Receitas" }));
+    expect(within(list).queryByText("Ferramentas")).toBeNull();
+    fireEvent.click(within(list).getByRole("button", { name: "Tudo" }));
+    fireEvent.change(within(list).getByLabelText("Buscar"), { target: { value: "contra" } });
+    expect(within(list).queryByText("Ferramentas")).toBeNull();
+    fireEvent.change(within(list).getByLabelText("Buscar"), { target: { value: "" } });
+    fireEvent.click(within(list).getByRole("button", { name: "Filtros" }));
+    fireEvent.change(within(list).getByLabelText("Tag"), { target: { value: "infra" } });
+    expect(within(list).queryByText("Contrato")).toBeNull();
+    expect(within(list).getByText("Ferramentas")).toBeTruthy();
+    fireEvent.change(within(list).getByLabelText("Período"), { target: { value: "all" } });
+    await waitFor(() => expect(api.listEntries).toHaveBeenLastCalledWith({ page: 1, pageSize: 200 }));
+  });
+
+  it("mostra os alertas e a sobra simulada com o caminho para as regras", async () => {
+    api.alerts.mockResolvedValue({
+      ...emptyAlerts(),
+      overdue: { count: 2, totalCents: 30_000, items: [] },
+      pendingProposals: { count: 1, totalCents: 50_000 },
+    });
+    api.simulateRules.mockResolvedValue(SIMULATION);
     open();
-    const list = await screen.findByRole("list", { name: "Próximos vencimentos" });
-    fireEvent.click(within(list).getByRole("button", { name: /Servidor/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Servidor" });
-    fireEvent.change(within(dialog).getByLabelText("Data em que foi pago"), { target: { value: "2031-03-06" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Marcar como pago" }));
-    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("u1", "2031-03-06"));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Servidor" })).toBeNull());
-    expect(api.dashboard.mock.calls.length).toBeGreaterThan(1); // painel recarregado
+    const alerts = await screen.findByRole("list", { name: "Alertas" });
+    expect(alerts.textContent).toMatch(/2 contas vencidas · R\$\s300,00/);
+    expect(await screen.findByText(/sobra simulada: R\$\s139,95/)).toBeTruthy();
+    fireEvent.click(within(alerts).getByRole("button", { name: /1 proposta de regra/ }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Regras" }).getAttribute("aria-selected")).toBe("true"));
   });
 
   it("mês sem lançamentos mostra o estado vazio com a ação de criar", async () => {
-    api.dashboard.mockResolvedValue(
-      dashboard({
-        kpis: { ...dashboard().kpis, income: 0, expense: 0, result: 0 },
-        pending: { ...dashboard().pending, upcoming: [] },
-      }),
-    );
+    api.listEntries.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 200 });
     open();
-    expect(await screen.findByText(/Nenhum lançamento neste mês/)).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "+ Novo lançamento" })).toHaveLength(2); // cabeçalho + estado vazio
+    expect(await screen.findByRole("heading", { name: "Nada lançado neste mês" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "+ Lançar" })).toHaveLength(2); // cabeçalho + estado vazio
+    fireEvent.click(screen.getByRole("button", { name: "Importar extrato" }));
+    expect(await screen.findByRole("heading", { name: "Importar extrato" })).toBeTruthy();
   });
 
-  it("troca de mês e de perfil refaz a consulta com os parâmetros certos", async () => {
-    open();
-    await screen.findByRole("heading", { name: "Receitas" });
+  it("trocar de mês e de perfil refaz a consulta com os parâmetros certos", async () => {
+    await openMonth();
     fireEvent.click(screen.getByRole("button", { name: "Mês anterior" }));
-    await waitFor(() => expect(api.dashboard).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: "Pessoa Física" }));
+    await waitFor(() => expect(api.overview).toHaveBeenLastCalledWith(expect.not.stringMatching(month), undefined));
+    fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: PF_ID } });
+    await waitFor(() => expect(api.overview).toHaveBeenLastCalledWith(expect.stringMatching(/^\d{4}-\d{2}$/), PF_ID));
     await waitFor(() =>
-      expect(api.dashboard).toHaveBeenLastCalledWith(expect.stringMatching(/^\d{4}-\d{2}$/), PF_ID),
+      expect(api.listEntries).toHaveBeenLastCalledWith(expect.objectContaining({ profileId: PF_ID })),
     );
-    // com um perfil escolhido o comparativo PF × PJ some; o consolidado o mostra
-    expect(screen.queryByRole("heading", { name: "PF × PJ" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Consolidado" }));
-    await waitFor(() => expect(api.dashboard).toHaveBeenLastCalledWith(expect.any(String), undefined));
   });
 
   it("erro do servidor vira mensagem com 'Tentar de novo'", async () => {
-    api.dashboard.mockRejectedValueOnce(new Error("falhou"));
+    api.listEntries.mockRejectedValueOnce(new Error("falhou"));
     open();
-    expect(await screen.findByText("Não foi possível carregar o painel")).toBeTruthy();
+    expect(await screen.findByText("Não deu para carregar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByRole("heading", { name: "Receitas" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Lançamentos do mês" })).toBeTruthy();
+  });
+
+  it("?lancar=1 (barra do celular) abre o formulário", async () => {
+    open("/financeiro?lancar=1");
+    expect(await screen.findByRole("dialog", { name: "Novo lançamento" })).toBeTruthy();
   });
 });
 
 describe("Novo lançamento", () => {
   async function openForm() {
-    open();
-    await screen.findByRole("heading", { name: "Receitas" });
-    fireEvent.click(screen.getByRole("button", { name: "+ Novo lançamento" }));
+    api.listAccounts.mockResolvedValue([BANK_PJ, { ...BANK_PJ, id: "bank2", name: "Banco PF", profileId: PF_ID, scope: "pf" }]);
+    await openMonth();
+    await waitFor(() => expect(api.listAccounts).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "+ Lançar" }));
     return await screen.findByRole("dialog", { name: "Novo lançamento" });
   }
 
-  it("só oferece categorias do tipo e do perfil escolhidos", async () => {
+  it("a categoria segue o tipo e o perfil da conta escolhida", async () => {
     const dialog = await openForm();
     const select = within(dialog).getByLabelText("Categoria") as HTMLSelectElement;
     const options = () => Array.from(select.options).map((o) => o.textContent);
-    expect(options()).toEqual(["Sem categoria", "Ferramentas e software"]); // despesa PJ
-    fireEvent.click(within(dialog).getByLabelText("Pessoa Física"));
-    expect(options()).toEqual(["Sem categoria", "Moradia"]);
-    fireEvent.click(within(dialog).getByLabelText("Receita"));
-    expect(options()).toEqual(["Sem categoria"]); // nenhuma receita PF cadastrada
+    expect(options()).toEqual(["Escolha", "Ferramentas e software"]); // despesa PJ
+    fireEvent.change(within(dialog).getByLabelText("Conta ou cartão"), { target: { value: "bank2" } });
+    expect(options()).toEqual(["Escolha", "Moradia"]);
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Receita" }));
+    expect(options()).toEqual(["Escolha"]); // nenhuma receita PF cadastrada
   });
 
   it("bloqueia envio inválido e mostra o motivo", async () => {
     const dialog = await openForm();
-    const create = within(dialog).getByRole("button", { name: "Criar lançamento" }) as HTMLButtonElement;
-    expect(create.disabled).toBe(true);
+    const save = within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "100" } });
     expect(within(dialog).getByRole("alert").textContent).toMatch(/descrição/);
     fireEvent.change(within(dialog).getByLabelText("Descrição"), { target: { value: "Hospedagem" } });
+    fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "0" } });
     expect(within(dialog).getByRole("alert").textContent).toMatch(/maior que zero/);
   });
 
-  it("cria uma série mensal com valor, categoria e repetição", async () => {
+  it("cria uma série mensal com valor, categoria, conta e tags", async () => {
     api.createEntries.mockResolvedValue([entry(), entry({ id: "e2" })]);
     const dialog = await openForm();
     fireEvent.change(within(dialog).getByLabelText("Descrição"), { target: { value: "Hospedagem" } });
     fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "9900" } }); // R$ 99,00
     fireEvent.change(within(dialog).getByLabelText("Categoria"), { target: { value: "c-soft" } });
-    fireEvent.change(within(dialog).getByLabelText("Repetição"), { target: { value: "months" } });
-    fireEvent.change(within(dialog).getByLabelText("Repetir por (meses)"), { target: { value: "12" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar lançamento" }));
+    fireEvent.change(within(dialog).getByLabelText("Forma"), { target: { value: "months" } });
+    fireEvent.change(within(dialog).getByLabelText("Meses"), { target: { value: "12" } });
+    fireEvent.change(within(dialog).getByLabelText("Tags"), { target: { value: " infra, Anual ,," } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.createEntries).toHaveBeenCalledTimes(1));
     expect(api.createEntries.mock.calls[0]![0]).toMatchObject({
       kind: "expense",
       profileId: PJ_ID,
+      accountId: "bank1",
       description: "Hospedagem",
       amountCents: 9900,
       categoryId: "c-soft",
       repeatMonths: 12,
+      tags: ["infra", "Anual"],
     });
+  });
+
+  it("transferência nasce no mesmo painel", async () => {
+    const dialog = await openForm();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Transferência" }));
+    expect(within(dialog).getByRole("button", { name: "Transferir" })).toBeTruthy();
   });
 });
 
-describe("Lançamentos", () => {
-  async function openEntries() {
-    open("/financeiro?aba=lancamentos");
-    return await screen.findByText("Ferramentas");
-  }
-
-  it("lista, baixa e estorna", async () => {
-    api.payEntry.mockResolvedValue(entry({ paidAt: "2031-03-02", status: "paid" }));
-    await openEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
-    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("e1"));
-  });
-
-  it("tocar na linha abre as ações: baixa, editar e excluir", async () => {
-    api.payEntry.mockResolvedValue(entry({ paidAt: "2031-03-02", status: "paid" }));
-    await openEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Ferramentas" }));
-    let dialog = await screen.findByRole("dialog", { name: "Ferramentas" });
-    expect(within(dialog).getByRole("button", { name: "Editar" })).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: "Excluir" })).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText("Data em que foi pago"), { target: { value: "2031-03-02" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Marcar como pago" }));
-    await waitFor(() => expect(api.payEntry).toHaveBeenCalledWith("e1", "2031-03-02"));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ferramentas" })).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "Ferramentas" }));
-    dialog = await screen.findByRole("dialog", { name: "Ferramentas" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
-    expect(await screen.findByRole("dialog", { name: "Excluir lançamento?" })).toBeTruthy();
-  });
-
-  it("exclusão de lançamento de série oferece 'só este' e 'este e os próximos'", async () => {
-    api.listEntries.mockResolvedValue({
-      items: [entry({ recurrenceId: "r1", installmentNo: 2, installmentTotal: 6 })],
-      total: 1,
-      page: 1,
-      pageSize: 50,
-    });
-    api.deleteEntry.mockResolvedValue(4);
-    await openEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Excluir Ferramentas" }));
-    const dialog = await screen.findByRole("dialog", { name: "Excluir lançamento?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Este e os próximos" }));
-    await waitFor(() => expect(api.deleteEntry).toHaveBeenCalledWith("e1", true));
-  });
-
-  it("filtra por situação enviando o parâmetro ao servidor", async () => {
-    await openEntries();
-    fireEvent.change(screen.getByLabelText("Situação"), { target: { value: "overdue" } });
-    await waitFor(() =>
-      expect(api.listEntries).toHaveBeenLastCalledWith(expect.objectContaining({ status: "overdue" })),
-    );
-  });
-});
-
-describe("Categorias e contas", () => {
-  it("cria despesa com orçamento e arquiva", async () => {
+describe("Mais: cadastros", () => {
+  it("cria despesa com orçamento", async () => {
     api.createCategory.mockResolvedValue(CATEGORIES[0]!);
-    api.updateCategory.mockResolvedValue(CATEGORIES[0]!);
     open("/financeiro?aba=categorias");
     const cats = await screen.findByRole("region", { name: "Categorias" });
-    fireEvent.change(within(cats).getByLabelText("Nome"), { target: { value: "Cursos" } });
-    fireEvent.change(within(cats).getByLabelText("Orçamento mensal"), { target: { value: "50000" } });
-    fireEvent.click(within(cats).getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(within(cats).getByRole("button", { name: "+ Categoria" }));
+    const dialog = await screen.findByRole("dialog", { name: "Nova categoria" });
+    fireEvent.change(within(dialog).getByLabelText("Nome"), { target: { value: "Cursos" } });
+    fireEvent.change(within(dialog).getByLabelText("Orçamento mensal"), { target: { value: "50000" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Adicionar" }));
     await waitFor(() => expect(api.createCategory).toHaveBeenCalledTimes(1));
     expect(api.createCategory.mock.calls[0]![0]).toMatchObject({
       name: "Cursos",
@@ -357,8 +434,24 @@ describe("Categorias e contas", () => {
       profileId: PF_ID,
       monthlyBudgetCents: 50000,
     });
-    fireEvent.click(within(cats).getByRole("button", { name: "Arquivar Moradia" }));
+  });
+
+  it("arquiva categoria pela edição", async () => {
+    api.updateCategory.mockResolvedValue(CATEGORIES[0]!);
+    open("/financeiro?aba=categorias");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar Moradia" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar categoria" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Arquivar" }));
     await waitFor(() => expect(api.updateCategory).toHaveBeenCalledWith("c-home", { archived: true }));
+  });
+
+  it("lixeira restaura lançamento excluído", async () => {
+    api.listEntries.mockResolvedValue({ items: [entry({ description: "Apagado" })], total: 1, page: 1, pageSize: 100 });
+    api.restoreEntry.mockResolvedValue(entry());
+    open("/financeiro?aba=mais");
+    fireEvent.click(await screen.findByRole("button", { name: /Restaurar Apagado/ }));
+    await waitFor(() => expect(api.restoreEntry).toHaveBeenCalledWith("e1"));
+    expect(api.listEntries).toHaveBeenCalledWith(expect.objectContaining({ trash: true }));
   });
 });
 
@@ -438,13 +531,12 @@ describe("Cartões", () => {
 
   it("mostra o cartão, a fatura atual, o limite e o detalhe das compras com parcelas", async () => {
     open("/financeiro?aba=cartoes");
-    const tile = await screen.findByRole("button", { name: /Nubank PJ/ });
+    const tile = await screen.findByRole("region", { name: "Fatura de Nubank PJ" });
+    expect(await within(tile).findByText(/Notebook/)).toBeTruthy();
     expect(within(tile).getAllByText(/R\$\s500,00/).length).toBeGreaterThan(0);
-    expect(within(tile).getByText(/Fechada/)).toBeTruthy();
-    expect(within(tile).getByText(/disponível de/)).toBeTruthy();
-    expect(await screen.findByText("Notebook")).toBeTruthy();
-    expect(screen.getByText("1/3")).toBeTruthy();
-    expect(screen.getByText("à vista")).toBeTruthy();
+    expect(within(tile).getByText(/Fechada|Atrasada/)).toBeTruthy();
+    expect(within(tile).getByText(/do limite usado · disponível/)).toBeTruthy();
+    expect(within(tile).getByText(/\(1\/3\)/)).toBeTruthy();
     expect(screen.getByRole("list", { name: "Fatura por categoria" })).toBeTruthy();
     expect(api.getInvoice).toHaveBeenCalledWith("card1", "2031-03");
   });
@@ -499,14 +591,16 @@ describe("Cartões", () => {
     await waitFor(() => expect(api.undoInvoicePayment).toHaveBeenCalledWith("card1", "2031-03", "pay1"));
 
     const picker = screen.getByRole("group", { name: "Escolher fatura" });
-    fireEvent.click(within(picker).getAllByRole("button")[1]!);
+    fireEvent.click(within(picker).getAllByRole("button")[0]!);
     await waitFor(() => expect(api.getInvoice).toHaveBeenLastCalledWith("card1", "2031-02"));
   });
 
   it("estorna uma compra (total ou parcial) como crédito na fatura", async () => {
     api.refundPurchase.mockResolvedValue();
     open("/financeiro?aba=cartoes");
-    fireEvent.click(await screen.findByRole("button", { name: "Estornar compra Notebook" }));
+    const launch = await screen.findByRole("button", { name: "Lançar estorno" });
+    await waitFor(() => expect((launch as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(launch);
     const dialog = await screen.findByRole("dialog", { name: "Estornar compra" });
     expect(within(dialog).getByText(/Não conta como receita/)).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText("Valor estornado"), { target: { value: "10000" } });
@@ -519,7 +613,7 @@ describe("Cartões", () => {
   it("edita uma compra direto na fatura do cartão", async () => {
     api.updateEntry.mockResolvedValue(entry({ id: "p1", description: "Notebook novo" }));
     open("/financeiro?aba=cartoes");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar compra Notebook" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Notebook/ }));
     const dialog = await screen.findByRole("dialog");
     const description = within(dialog).getByLabelText("Descrição") as HTMLInputElement;
     expect(description.value).toBe("Notebook");
@@ -533,8 +627,9 @@ describe("Cartões", () => {
     api.listCards.mockResolvedValue([]);
     api.createAccount.mockResolvedValue(CARD);
     open("/financeiro?aba=cartoes");
-    fireEvent.click(await screen.findByRole("button", { name: "+ Novo cartão" }));
-    const form = screen.getByRole("group", { name: "Novo cartão" });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Conta ou cartão" }));
+    const form = await screen.findByRole("dialog", { name: "Nova conta ou cartão" });
+    fireEvent.change(within(form).getByLabelText("Tipo"), { target: { value: "cartao" } });
     fireEvent.change(within(form).getByLabelText("Nome"), { target: { value: "Inter PF" } });
     fireEvent.change(within(form).getByLabelText("Perfil"), { target: { value: PF_ID } });
     fireEvent.change(within(form).getByLabelText("Dia do fechamento"), { target: { value: "30" } });
@@ -554,26 +649,21 @@ describe("Cartões", () => {
     });
   });
 
-  it("compra no cartão nasce 'a pagar', só despesa, e mostra em que fatura cai", async () => {
+  it("compra no cartão nasce 'a pagar' e mostra em que fatura cai", async () => {
     open("/financeiro?aba=cartoes");
     fireEvent.click(await screen.findByRole("button", { name: "+ Compra no cartão" }));
     const dialog = await screen.findByRole("dialog", { name: "Novo lançamento" });
-    expect((within(dialog).getByLabelText("Conta / cartão") as HTMLSelectElement).value).toBe("card1");
-    expect((within(dialog).getByLabelText("Já pago?") as HTMLSelectElement).value).toBe("0");
-    fireEvent.change(within(dialog).getByLabelText("Data do lançamento"), { target: { value: "2031-03-11" } });
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText("Conta ou cartão") as HTMLSelectElement).value).toBe("card1"),
+    );
+    expect(within(dialog).queryByLabelText("Já está pago")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("Data"), { target: { value: "2031-03-11" } });
     expect(within(dialog).getByText(/entra na fatura que vence em 20\/04\/2031/)).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText("Data do lançamento"), { target: { value: "2031-03-10" } });
+    fireEvent.change(within(dialog).getByLabelText("Data"), { target: { value: "2031-03-10" } });
     expect(within(dialog).getByText(/vence em 20\/03\/2031/)).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText("Repetição"), { target: { value: "months" } });
-    expect(within(dialog).getByLabelText("Parcelado em (vezes)")).toBeTruthy();
-    expect(within(dialog).getByText("Valor de cada parcela")).toBeTruthy();
-  });
-
-  it("o painel resume a fatura atual dos cartões", async () => {
-    open("/financeiro");
-    const list = await screen.findByRole("list", { name: "Faturas dos cartões" });
-    expect(within(list).getByText(/Nubank PJ/)).toBeTruthy();
-    expect(within(list).getAllByText(/R\$\s500,00/).length).toBeGreaterThan(0);
+    fireEvent.change(within(dialog).getByLabelText("Forma"), { target: { value: "months" } });
+    expect(within(dialog).getByLabelText("Parcelas")).toBeTruthy();
+    expect(within(dialog).getByLabelText("Valor de cada parcela")).toBeTruthy();
   });
 });
 
@@ -583,9 +673,8 @@ describe("Cartões", () => {
 
 describe("Lançamento fixo e edição de série", () => {
   async function openForm() {
-    open();
-    await screen.findByRole("heading", { name: "Receitas" });
-    fireEvent.click(screen.getByRole("button", { name: "+ Novo lançamento" }));
+    await openMonth();
+    fireEvent.click(screen.getByRole("button", { name: "+ Lançar" }));
     return await screen.findByRole("dialog", { name: "Novo lançamento" });
   }
 
@@ -594,10 +683,10 @@ describe("Lançamento fixo e edição de série", () => {
     const dialog = await openForm();
     fireEvent.change(within(dialog).getByLabelText("Descrição"), { target: { value: "Aluguel do escritório" } });
     fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "250000" } });
-    fireEvent.change(within(dialog).getByLabelText("Repetição"), { target: { value: "recurring" } });
-    expect(within(dialog).queryByLabelText("Repetir por (meses)")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("Forma"), { target: { value: "recurring" } });
+    expect(within(dialog).queryByLabelText("Meses")).toBeNull();
     expect(within(dialog).getByText(/Para parar, encerre em Planejamento/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar lançamento" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.createEntries).toHaveBeenCalledTimes(1));
     expect(api.createEntries.mock.calls[0]![0]).toMatchObject({
       recurrence: { frequency: "monthly", mode: "auto" },
@@ -606,108 +695,104 @@ describe("Lançamento fixo e edição de série", () => {
     });
   });
 
-  it("por padrão cria lançamento único", async () => {
+  it("por padrão cria lançamento único e 'salvar e lançar outro' mantém o painel", async () => {
     api.createEntries.mockResolvedValue([entry()]);
     const dialog = await openForm();
     fireEvent.change(within(dialog).getByLabelText("Descrição"), { target: { value: "Café" } });
     fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "1000" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar lançamento" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar e lançar outro" }));
     await waitFor(() => expect(api.createEntries).toHaveBeenCalledTimes(1));
     expect(api.createEntries.mock.calls[0]![0]).toMatchObject({ repeatMonths: 1 });
     expect(api.createEntries.mock.calls[0]![0]).not.toHaveProperty("recurrence");
+    await waitFor(() => expect((within(dialog).getByLabelText("Descrição") as HTMLInputElement).value).toBe(""));
   });
 
-  async function editSeriesEntry() {
-    api.listEntries.mockResolvedValue({
-      items: [entry({ recurrenceId: "r1", installmentNo: 2, installmentTotal: 6 })],
-      total: 1,
-      page: 1,
-      pageSize: 50,
-    });
-    open("/financeiro?aba=lancamentos");
-    await screen.findByText("Ferramentas");
-    fireEvent.click(screen.getByRole("button", { name: "Editar Ferramentas" }));
-    const dialog = await screen.findByRole("dialog", { name: "Editar lançamento" });
-    fireEvent.change(within(dialog).getByLabelText("Valor"), { target: { value: "20000" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
-    return await screen.findByRole("dialog", { name: "Aplicar a quais lançamentos?" });
+  async function editEntry(over: Partial<FinEntry> = {}) {
+    api.listEntries.mockResolvedValue({ items: [entry(over)], total: 1, page: 1, pageSize: 200 });
+    const list = await openMonth();
+    fireEvent.click(within(list).getByRole("button", { name: /^Ferramentas|^Mercado/ }));
+    return await screen.findByRole("dialog", { name: "Editar despesa" });
   }
 
-  it("editar item de série pergunta onde aplicar e usa 'somente este' por padrão", async () => {
+  const SERIES = { recurrenceId: "r1", installmentNo: 2, installmentTotal: 6 };
+
+  it("editar item de série mostra onde aplicar e usa 'só esta' por padrão", async () => {
     api.updateEntry.mockResolvedValue(entry());
-    const ask = await editSeriesEntry();
-    expect((within(ask).getByLabelText(/Somente este lançamento/) as HTMLInputElement).checked).toBe(true);
-    expect(api.updateEntry).not.toHaveBeenCalled(); // nada foi enviado antes da escolha
-    fireEvent.click(within(ask).getByRole("button", { name: "Salvar" }));
+    const dialog = await editEntry(SERIES);
+    expect((within(dialog).getByLabelText("Só esta") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.updateEntry).toHaveBeenCalledTimes(1));
     expect(api.updateEntry.mock.calls[0]![2]).toBe("this");
   });
 
   it.each([
-    ["Este e os seguintes", "future"],
-    ["Todos da série", "all"],
+    ["Esta e as próximas", "future"],
+    ["Todas da série", "all"],
   ])("escolhendo '%s' envia apply=%s e avisa quantos mudaram", async (label, apply) => {
     api.updateEntry.mockResolvedValue(entry({ affected: 4 }));
-    const ask = await editSeriesEntry();
-    fireEvent.click(within(ask).getByLabelText(new RegExp(label)));
-    fireEvent.click(within(ask).getByRole("button", { name: "Salvar" }));
+    const dialog = await editEntry(SERIES);
+    fireEvent.click(within(dialog).getByLabelText(label));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.updateEntry.mock.calls[0]?.[2]).toBe(apply));
     expect(await screen.findByText("4 lançamentos atualizados")).toBeTruthy();
   });
 
-  it("compra de cartão mostra a fatura e leva para ela em vez de 'Pagar'", async () => {
+  it("muda a repetição na edição", async () => {
+    api.updateEntry.mockResolvedValue(entry());
+    api.setRecurrence.mockResolvedValue(entry());
+    const dialog = await editEntry();
+    fireEvent.change(within(dialog).getByLabelText("Repetição"), { target: { value: "monthly" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(api.setRecurrence).toHaveBeenCalledWith("e1", { frequency: "monthly", mode: "auto" }));
+  });
+
+  it("compra de cartão filtrada mostra a fatura e não tem baixa própria", async () => {
+    api.listAccounts.mockResolvedValue([CARD]);
     api.listEntries.mockResolvedValue({
       items: [entry({ id: "k1", description: "Mercado cartão", accountId: "card1", invoiceRef: "2031-04" })],
-      total: 1,
-      page: 1,
-      pageSize: 50,
+      total: 1, page: 1, pageSize: 200,
     });
-    open("/financeiro?aba=lancamentos");
-    await screen.findByText("Mercado cartão");
-    expect(screen.getByText(/fatura 04\/2031/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ver fatura de Mercado cartão" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Pagar" })).toBeNull();
+    const region = await openMonth();
+    expect(within(region).getByText(/Só há compras no cartão neste mês/)).toBeTruthy();
+    fireEvent.change(within(region).getByLabelText("Buscar"), { target: { value: "mercado" } });
+    expect(await within(region).findByText(/fatura 04\/2031/)).toBeTruthy();
+    expect(within(region).queryByRole("button", { name: /^Pagar Mercado/ })).toBeNull();
+    fireEvent.click(within(region).getByRole("button", { name: /^Mercado cartão/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar despesa" });
+    expect(within(dialog).queryByRole("button", { name: "Marcar como paga" })).toBeNull();
   });
 
-  it("lançamento avulso edita direto, sem perguntar", async () => {
+  it("lançamento avulso edita direto, sem escopo", async () => {
     api.updateEntry.mockResolvedValue(entry());
-    open("/financeiro?aba=lancamentos");
-    await screen.findByText("Ferramentas");
-    fireEvent.click(screen.getByRole("button", { name: "Editar Ferramentas" }));
-    const dialog = await screen.findByRole("dialog", { name: "Editar lançamento" });
+    const dialog = await editEntry();
+    expect(within(dialog).queryByText("Aplicar a alteração em")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.updateEntry).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("dialog", { name: "Aplicar a quais lançamentos?" })).toBeNull();
-  });
-
-  it("excluir item de série fixa explica como encerrar", async () => {
-    api.listEntries.mockResolvedValue({
-      items: [entry({ recurrenceId: "r1", isFixed: true })],
-      total: 1,
-      page: 1,
-      pageSize: 50,
-    });
-    open("/financeiro?aba=lancamentos");
-    await screen.findByText("Ferramentas");
-    fireEvent.click(screen.getByRole("button", { name: "Excluir Ferramentas" }));
-    const dialog = await screen.findByRole("dialog", { name: "Excluir lançamento?" });
-    expect(within(dialog).getByText(/é assim que se encerra um lançamento fixo/)).toBeTruthy();
   });
 });
 
 describe("Abas e fuso", () => {
   it("setas, Home e End movem a seleção das abas (padrão WAI-ARIA)", async () => {
     open("/financeiro");
-    const painel = await screen.findByRole("tab", { name: "Painel" });
-    expect(painel.getAttribute("tabindex")).toBe("0");
-    fireEvent.keyDown(painel, { key: "ArrowRight" });
-    const lanc = screen.getByRole("tab", { name: "Lançamentos" });
-    await waitFor(() => expect(lanc.getAttribute("aria-selected")).toBe("true"));
-    expect(document.activeElement).toBe(lanc);
-    fireEvent.keyDown(lanc, { key: "End" });
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Categorias e contas" }).getAttribute("aria-selected")).toBe("true"));
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Categorias e contas" }), { key: "ArrowRight" });
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Painel" }).getAttribute("aria-selected")).toBe("true"));
+    const mes = await screen.findByRole("tab", { name: "Mês" });
+    expect(mes.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(mes, { key: "ArrowRight" });
+    const contas = screen.getByRole("tab", { name: "Contas e cartões" });
+    await waitFor(() => expect(contas.getAttribute("aria-selected")).toBe("true"));
+    expect(document.activeElement).toBe(contas);
+    fireEvent.keyDown(contas, { key: "End" });
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Dívidas" }).getAttribute("aria-selected")).toBe("true"));
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Dívidas" }), { key: "ArrowRight" });
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Mês" }).getAttribute("aria-selected")).toBe("true"));
+  });
+
+  it.each([
+    ["painel", "Mês"],
+    ["lancamentos", "Mês"],
+    ["cartoes", "Contas e cartões"],
+  ])("o link antigo ?aba=%s abre %s", async (aba, tab) => {
+    open(`/financeiro?aba=${aba}`);
+    expect((await screen.findByRole("tab", { name: tab })).getAttribute("aria-selected")).toBe("true");
   });
 
   it("'hoje' usa o fuso de São Paulo, não o do navegador", () => {
@@ -723,15 +808,19 @@ describe("Perfis", () => {
     api.createProfile.mockResolvedValue({ id: "p-3", name: "Loja", kind: "pj", archived: false, taxProvisionBps: null });
     api.updateProfile.mockResolvedValue(PROFILES[0]!);
     open("/financeiro?aba=categorias");
-    const section = await screen.findByRole("region", { name: "Perfis" });
-    fireEvent.change(within(section).getByLabelText("Nome"), { target: { value: "Loja" } });
-    fireEvent.click(within(section).getByRole("button", { name: "Adicionar perfil" }));
+    fireEvent.click(await screen.findByRole("button", { name: "+ Perfil" }));
+    let dialog = await screen.findByRole("dialog", { name: "Novo perfil" });
+    fireEvent.change(within(dialog).getByLabelText("Nome"), { target: { value: "Loja" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Adicionar perfil" }));
     await waitFor(() => expect(api.createProfile).toHaveBeenCalledWith({ name: "Loja", kind: "pj" }));
-    fireEvent.click(within(section).getByRole("button", { name: "Arquivar Pessoa Física" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar perfil Pessoa Física" }));
+    dialog = await screen.findByRole("dialog", { name: "Perfil Pessoa Física" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Arquivar" }));
     await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith(PF_ID, { archived: true }));
-    fireEvent.click(within(section).getByRole("button", { name: "Renomear Pessoa Física" }));
-    fireEvent.change(within(section).getByLabelText("Novo nome de Pessoa Física"), { target: { value: "Pessoal" } });
-    fireEvent.click(within(section).getByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar perfil Pessoa Física" }));
+    dialog = await screen.findByRole("dialog", { name: "Perfil Pessoa Física" });
+    fireEvent.change(within(dialog).getByLabelText("Nome"), { target: { value: "Pessoal" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith(PF_ID, { name: "Pessoal" }));
   });
 
@@ -739,10 +828,9 @@ describe("Perfis", () => {
     api.updateProfile.mockResolvedValue(PROFILES[1]!);
     const prompt = vi.spyOn(window, "prompt");
     open("/financeiro?aba=categorias");
-    const section = await screen.findByRole("region", { name: "Perfis" });
-    fireEvent.click(within(section).getByRole("button", { name: /Definir provisão de impostos de GSM/ }));
-    const dialog = await screen.findByRole("dialog", { name: /Provisão de impostos/ });
-    const input = within(dialog).getByLabelText(/Percentual/);
+    fireEvent.click(await screen.findByRole("button", { name: /Editar perfil GSM/ }));
+    const dialog = await screen.findByRole("dialog", { name: /Perfil GSM/ });
+    const input = within(dialog).getByLabelText(/Provisão de impostos sobre/);
     const save = within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
     fireEvent.change(input, { target: { value: "150" } });
     expect(save.disabled).toBe(true);
@@ -757,7 +845,7 @@ describe("Perfis", () => {
     open("/financeiro?aba=categorias");
     await screen.findByRole("region", { name: "Categorias" });
     expect(screen.getByText("Moradia")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "GSM Automação — Pessoa Jurídica" }));
+    fireEvent.change(screen.getAllByLabelText("Perfil")[0]!, { target: { value: PJ_ID } });
     await waitFor(() => expect(screen.queryByText("Moradia")).toBeNull());
     expect(screen.getByText("Ferramentas e software")).toBeTruthy();
   });
@@ -767,8 +855,7 @@ describe("Perfis", () => {
     api.exportCsv.mockResolvedValue(new Blob(["x"]));
     URL.createObjectURL = vi.fn(() => "blob:x");
     URL.revokeObjectURL = vi.fn();
-    open("/financeiro?aba=lancamentos");
-    await screen.findByText("Ferramentas");
+    await openMonth();
     fireEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
     const dialog = await screen.findByRole("dialog", { name: "Exportar CSV" });
     fireEvent.change(within(dialog).getByLabelText("Senha"), { target: { value: "segredo" } });

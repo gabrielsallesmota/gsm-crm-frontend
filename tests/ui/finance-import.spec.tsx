@@ -2,25 +2,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/services/FinanceService", () => ({
-  financeService: {
-    listProfiles: vi.fn(),
-    overview: vi.fn(),
-    dashboard: vi.fn(),
-    listEntries: vi.fn(),
-    listCategories: vi.fn(),
-    listAccounts: vi.fn(),
-    listCards: vi.fn(),
-    previewImport: vi.fn(),
-    commitImport: vi.fn(),
-    listImports: vi.fn(),
-    undoImport: vi.fn(),
-  },
-}));
+vi.mock("../../src/services/FinanceService", async () => (await import("./support/financeApi")).financeApiMock());
 
 import { FinancePage } from "../../src/pages/FinancePage";
 import { financeService } from "../../src/services/FinanceService";
 import type { FinAccount, ImportHistoryItem, ImportPreview } from "../../src/types/finance";
+import { resetFinanceApi } from "./support/financeApi";
 import { STAFF, renderApp } from "./support/harness";
 
 const api = vi.mocked(financeService);
@@ -103,6 +90,7 @@ const HISTORY: ImportHistoryItem = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetFinanceApi(api);
   api.overview.mockResolvedValue(OVERVIEW);
   api.listProfiles.mockResolvedValue([{ id: "p-pf", name: "Pessoa Física", kind: "pf", archived: false, taxProvisionBps: null }]);
   api.dashboard.mockRejectedValue(new Error("não usado"));

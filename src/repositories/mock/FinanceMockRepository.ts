@@ -9,6 +9,33 @@ function unavailable(): never {
 
 /** Área interna: sempre "indisponível" na demonstração pública (mesmo padrão de Prospecção). */
 export class FinanceMockRepository implements FinanceRepository {
+  restoreEntry = async () => unavailable();
+  bulkPay = async () => unavailable();
+  bulkDelete = async () => unavailable();
+  bulkRestore = async () => unavailable();
+  setRecurrence = async () => unavailable();
+  listRules = async () => unavailable();
+  createRule = async () => unavailable();
+  updateRule = async () => unavailable();
+  deleteRule = async () => unavailable();
+  restoreRule = async () => unavailable();
+  listProposals = async () => unavailable();
+  confirmProposal = async () => unavailable();
+  ignoreProposal = async () => unavailable();
+  reopenProposal = async () => unavailable();
+  undoProposal = async () => unavailable();
+  simulateRules = async () => unavailable();
+  listDebts = async () => unavailable();
+  getDebt = async () => unavailable();
+  createDebt = async () => unavailable();
+  updateDebt = async () => unavailable();
+  deleteDebt = async () => unavailable();
+  restoreDebt = async () => unavailable();
+  payDebt = async () => unavailable();
+  undoDebtPayment = async () => unavailable();
+  adjustDebt = async () => unavailable();
+  alerts = async () => unavailable();
+  projection = async () => unavailable();
   listProfiles = async () => unavailable();
   createProfile = async () => unavailable();
   updateProfile = async () => unavailable();

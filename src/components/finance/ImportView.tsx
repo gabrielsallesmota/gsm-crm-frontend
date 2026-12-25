@@ -153,8 +153,8 @@ export function ImportView({
 
   return (
     <div>
-      <section className={styles.card} aria-labelledby={`${uid}-import`}>
-        <h3 id={`${uid}-import`} className={styles.cardTitle}>Importar extrato</h3>
+      <section className={styles.panelPad} aria-labelledby={`${uid}-import`}>
+        <h2 id={`${uid}-import`} className={styles.panelTitle}>Importar extrato</h2>
         <p className={styles.budgetNote}>
           Aceita CSV, OFX e QFX de contas (cartão não: lance as compras na fatura). Nada é gravado até você
           confirmar e o arquivo não fica guardado — só o nome, o resumo e o histórico.
@@ -282,8 +282,8 @@ export function ImportView({
         )}
       </section>
 
-      <section className={`${styles.card} ${styles.sectionGap}`} aria-label="Histórico de importações">
-        <h3 className={styles.cardTitle}>Histórico</h3>
+      <section className={`${styles.panelPad} ${styles.sectionGap}`} aria-label="Histórico de importações">
+        <h2 className={styles.panelTitle}>Histórico de importações</h2>
         {history.length === 0 ? (
           <p className={styles.empty}>Nenhuma importação ainda.</p>
         ) : (

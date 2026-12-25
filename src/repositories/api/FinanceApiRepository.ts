@@ -47,7 +47,22 @@ import type {
   UpdateEntryInput,
   ClientLink,
   ClientLinkSync,
+  PayExtras,
 } from "../../types/finance";
+import type {
+  ConfirmRunInput,
+  Debt,
+  DebtInput,
+  DebtPaymentInput,
+  DebtUpdate,
+  FinanceAlerts,
+  Projection,
+  Rule,
+  RuleInput,
+  RuleRun,
+  RunStatus,
+  Simulation,
+} from "../../types/financeRules";
 import type { FinanceOverview, PeriodState, ReportKind } from "../../types/financeReports";
 import { apiRequest, apiRequestBlob } from "./ApiClient";
 
@@ -196,6 +211,8 @@ interface EntryDto {
   is_refund?: boolean;
   payment_state?: "effective" | "scheduled" | null;
   affected?: number | null;
+  debt_id?: string | null;
+  rule_run_id?: string | null;
   status: EntryStatus;
 }
 
@@ -401,6 +418,8 @@ const toEntry = (d: EntryDto): FinEntry => ({
   confirmed: d.confirmed !== false,
   invoiceRef: d.invoice_ref ?? null,
   isRefund: d.is_refund === true,
+  debtId: d.debt_id ?? null,
+  ruleRunId: d.rule_run_id ?? null,
   paymentState: d.payment_state ?? null,
   status: d.status,
   ...(d.affected != null ? { affected: d.affected } : {}),
@@ -488,6 +507,31 @@ function entryBody(input: CreateEntryInput | UpdateEntryInput) {
   };
 }
 
+/** camelCase → snake_case, recursivamente; `undefined` não vai no JSON. */
+function snake(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(snake);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+        snake(v),
+      ]),
+    );
+  }
+  return value;
+}
+
+/** Chamada JSON das rotas novas: corpo em snake_case, resposta em camelCase. */
+async function send<T>(path: string, method = "GET", body?: unknown, idempotent = false): Promise<T> {
+  return camelize<T>(
+    await apiRequest(`/api/v1/finance${path}`, {
+      method,
+      ...(body === undefined ? {} : { body: JSON.stringify(snake(body)) }),
+      ...(idempotent ? { headers: { "Idempotency-Key": crypto.randomUUID() } } : {}),
+    }),
+  );
+}
+
 /** snake_case → camelCase, recursivamente (as chaves de objetos; valores intactos). */
 function camelize<T>(value: unknown): T {
   if (Array.isArray(value)) return value.map((v) => camelize(v)) as T;
@@ -562,10 +606,12 @@ export class FinanceApiRepository implements FinanceRepository {
         client: filter.client,
         project: filter.project,
         unconfirmed: filter.unconfirmed ? "true" : undefined,
+        trash: filter.trash ? "true" : undefined,
         status: filter.status,
         date_from: filter.dateFrom,
         date_to: filter.dateTo,
         search: filter.search,
+        sort: filter.sort,
         page: filter.page ?? 1,
         page_size: filter.pageSize ?? 50,
       })}`,
@@ -600,13 +646,114 @@ export class FinanceApiRepository implements FinanceRepository {
     );
   }
 
-  async payEntry(id: string, paidAt?: string): Promise<FinEntry> {
+  async payEntry(id: string, paidAt?: string, extras: PayExtras = {}): Promise<FinEntry> {
     return toEntry(
       await apiRequest<EntryDto>(`/api/v1/finance/entries/${id}/pay`, {
         method: "POST",
-        body: JSON.stringify({ paid_at: paidAt }),
+        body: JSON.stringify(snake({ paidAt, ...extras })),
       }),
     );
+  }
+
+  async bulkPay(ids: string[], paidAt?: string): Promise<{ paid: number; skipped: number }> {
+    return send("/entries/bulk/pay", "POST", { ids, paidAt });
+  }
+
+  async bulkDelete(ids: string[]): Promise<number> {
+    return (await send<{ deleted: number }>("/entries/bulk/delete", "POST", { ids })).deleted;
+  }
+
+  async bulkRestore(ids: string[]): Promise<number> {
+    return (await send<{ restored: number }>("/entries/bulk/restore", "POST", { ids })).restored;
+  }
+
+  async setRecurrence(
+    id: string,
+    recurrence: { frequency: Frequency; endDate?: string | null; mode: RecurrenceMode } | null,
+  ): Promise<FinEntry> {
+    return toEntry(
+      await apiRequest<EntryDto>(`/api/v1/finance/entries/${id}/recurrence`, {
+        method: "PUT",
+        body: JSON.stringify({ recurrence: snake(recurrence) }),
+      }),
+    );
+  }
+
+  listRules(profileId?: string, trash = false): Promise<Rule[]> {
+    return send(`/rules${query({ profile_id: profileId, trash: trash ? "true" : undefined })}`);
+  }
+  createRule(input: RuleInput): Promise<Rule> {
+    return send("/rules", "POST", input, true);
+  }
+  updateRule(id: string, input: Partial<RuleInput>): Promise<Rule> {
+    return send(`/rules/${id}`, "PATCH", input);
+  }
+  async deleteRule(id: string): Promise<void> {
+    await apiRequest(`/api/v1/finance/rules/${id}`, { method: "DELETE" });
+  }
+  restoreRule(id: string): Promise<Rule> {
+    return send(`/rules/${id}/restore`, "POST");
+  }
+  listProposals(filter: { profileId?: string; status?: RunStatus; month?: string } = {}): Promise<RuleRun[]> {
+    return send(
+      `/rules/proposals${query({ profile_id: filter.profileId, status: filter.status, month: filter.month })}`,
+    );
+  }
+  confirmProposal(id: string, input: ConfirmRunInput = {}): Promise<RuleRun> {
+    return send(`/rules/proposals/${id}/confirm`, "POST", input, true);
+  }
+  ignoreProposal(id: string): Promise<RuleRun> {
+    return send(`/rules/proposals/${id}/ignore`, "POST");
+  }
+  reopenProposal(id: string): Promise<RuleRun> {
+    return send(`/rules/proposals/${id}/reopen`, "POST");
+  }
+  undoProposal(id: string): Promise<RuleRun> {
+    return send(`/rules/proposals/${id}/undo`, "POST");
+  }
+  simulateRules(profileId: string, month: string): Promise<Simulation> {
+    return send(`/rules/simulation${query({ profile_id: profileId, month })}`);
+  }
+
+  listDebts(profileId?: string, includeArchived = false, trash = false): Promise<Debt[]> {
+    return send(
+      `/debts${query({
+        profile_id: profileId,
+        include_archived: includeArchived ? "true" : undefined,
+        trash: trash ? "true" : undefined,
+      })}`,
+    );
+  }
+  getDebt(id: string): Promise<Debt> {
+    return send(`/debts/${id}`);
+  }
+  createDebt(input: DebtInput): Promise<Debt> {
+    return send("/debts", "POST", input, true);
+  }
+  updateDebt(id: string, input: DebtUpdate): Promise<Debt> {
+    return send(`/debts/${id}`, "PATCH", input);
+  }
+  async deleteDebt(id: string): Promise<void> {
+    await apiRequest(`/api/v1/finance/debts/${id}`, { method: "DELETE" });
+  }
+  restoreDebt(id: string): Promise<Debt> {
+    return send(`/debts/${id}/restore`, "POST");
+  }
+  payDebt(id: string, input: DebtPaymentInput): Promise<Debt> {
+    return send(`/debts/${id}/payments`, "POST", input, true);
+  }
+  undoDebtPayment(debtId: string, movementId: string): Promise<Debt> {
+    return send(`/debts/${debtId}/payments/${movementId}`, "DELETE");
+  }
+  adjustDebt(id: string, input: { balanceCents: number; reason: string; date?: string }): Promise<Debt> {
+    return send(`/debts/${id}/adjust`, "POST", input);
+  }
+
+  alerts(profileId?: string): Promise<FinanceAlerts> {
+    return send(`/alerts${query({ profile_id: profileId })}`);
+  }
+  projection(profileId?: string, days = 90): Promise<Projection> {
+    return send(`/projection${query({ profile_id: profileId, days })}`);
   }
 
   async unpayEntry(id: string): Promise<FinEntry> {
@@ -780,12 +927,22 @@ export class FinanceApiRepository implements FinanceRepository {
     });
   }
 
-  async listTransfers(filter: { profileId?: string; trash?: boolean } = {}): Promise<FinTransfer[]> {
+  async restoreEntry(id: string): Promise<FinEntry> {
+    return toEntry(
+      await apiRequest<EntryDto>(`/api/v1/finance/entries/${id}/restore`, { method: "POST" }),
+    );
+  }
+
+  async listTransfers(
+    filter: { profileId?: string; trash?: boolean; dateFrom?: string; dateTo?: string } = {},
+  ): Promise<FinTransfer[]> {
     const dto = await apiRequest<{ items: TransferDto[] }>(
       `/api/v1/finance/transfers${query({
         profile_id: filter.profileId,
         trash: filter.trash ? "true" : undefined,
-        page_size: 100,
+        date_from: filter.dateFrom,
+        date_to: filter.dateTo,
+        page_size: 200,
       })}`,
     );
     return dto.items.map(toTransfer);

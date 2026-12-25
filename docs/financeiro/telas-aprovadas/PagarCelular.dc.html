@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Celular — pagar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0a6650}a:hover{color:#08543f}
+</style>
+</helmet>
+<div style="font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;color:#12211e;background:#f4f6f5;font-size:15px;line-height:1.4">
+<div style="min-height:844px;display:flex;flex-direction:column;justify-content:flex-end;background:#6b7a76"><div style="background:#ffffff;border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:21px">Pagar · Aluguel</h2><a href="MesCelular.dc.html" aria-label="Fechar" style="font-size:24px;text-decoration:none;color:#4a5a56;width:44px;height:44px;display:flex;align-items:center;justify-content:center">×</a></div><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Valor pago<input value="R$ 2.200,00" style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 12px;min-width:0"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Data<input value="24/12/2026" style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 12px;min-width:0"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Saiu da conta<select style="font:inherit;height:44px;border:1px solid #7d8d88;border-radius:10px;padding:0 10px;background:#ffffff"><option>Banco PF</option></select></label><button style="font:inherit;font-weight:600;font-size:14px;height:44px;padding:0 16px;border-radius:10px;border:1px solid #0a6650;background:#0a6650;color:#fff;cursor:pointer;white-space:nowrap;">Confirmar pagamento</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
