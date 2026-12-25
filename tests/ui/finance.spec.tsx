@@ -146,8 +146,7 @@ describe("Mês", () => {
     expect(tiles.textContent).toMatch(/R\$\s250,00/); // a pagar: 150 + 100
     expect(tiles.textContent).toMatch(/R\$\s150,00 já vencido/);
     // sobra pelo vencimento, por perfil: 5.000 − 150 − 100 − 150 na PJ; nada na PF
-    expect(tiles.textContent).toMatch(/PJ R\$\s4\.600,00/);
-    expect(tiles.textContent).toMatch(/PF R\$\s0,00 · não somamos os perfis/);
+    expect(tiles.textContent).toMatch(/PJ R\$\s4\.600,00 · PF R\$\s0,00/);
     expect(within(list).getByText(/Compras no cartão aparecem dentro da fatura/)).toBeTruthy();
   });
 

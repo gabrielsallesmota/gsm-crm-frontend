@@ -283,11 +283,11 @@ export function MonthView({
         <div className={styles.tile}>
           <h2 className={styles.tileLabel}>Sobra prevista no mês</h2>
           <p className={styles.tileValueSm}>
-            {results[0] ? `${results[0].kind.toUpperCase()} ${formatCents(results[0].resultCents)}` : "—"}
+            {results.length ? formatCents(results.reduce((sum, p) => sum + p.resultCents, 0)) : "—"}
           </p>
           <p className={styles.tileNote}>
             {results.length > 1
-              ? `${results.slice(1).map((p) => `${p.kind.toUpperCase()} ${formatCents(p.resultCents)}`).join(" · ")} · não somamos os perfis`
+              ? results.map((p) => `${p.kind.toUpperCase()} ${formatCents(p.resultCents)}`).join(" · ")
               : "entradas menos saídas com vencimento no mês"}
           </p>
         </div>
