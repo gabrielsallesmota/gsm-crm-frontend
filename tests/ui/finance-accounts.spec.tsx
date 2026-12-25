@@ -7,6 +7,7 @@ vi.mock("../../src/services/FinanceService", async () => (await import("./suppor
 import { FinancePage } from "../../src/pages/FinancePage";
 import { financeService } from "../../src/services/FinanceService";
 import type { FinAccount, FinCategory, FinEntry, FinProfile, FinTransfer } from "../../src/types/finance";
+import { currentMonth } from "../../src/utils/finance";
 import { resetFinanceApi } from "./support/financeApi";
 import { STAFF, renderApp } from "./support/harness";
 
@@ -202,7 +203,7 @@ describe("Tags e baixa agendada", () => {
     accountId: "a1",
     amountCents: 1000,
     description: "Hospedagem",
-    entryDate: "2031-03-02",
+    entryDate: `${currentMonth()}-01`,
     dueDate: null,
     paidAt: "2031-03-09",
     paymentMethod: "",

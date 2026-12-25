@@ -37,6 +37,17 @@ const GROUP_TONE: Record<MonthGroupKey, MonthGroup["tone"]> = {
 
 export const rowDate = (e: FinEntry): string => e.dueDate ?? e.entryDate;
 
+/**
+ * O que entra no mês: vence nele. No mês corrente, também o que ficou vencido para trás.
+ * O corte é aqui porque o filtro de datas da API usa a data do LANÇAMENTO, não o vencimento.
+ */
+export const entriesOfMonth = (entries: FinEntry[], month: string, isCurrent: boolean): FinEntry[] =>
+  entries.filter((e) => {
+    const date = rowDate(e);
+    if (date.startsWith(month)) return true;
+    return isCurrent && date < month && !e.paidAt && e.status === "overdue";
+  });
+
 /** Monta as linhas: entradas fora do cartão + uma linha por fatura. */
 export function monthRows(
   entries: FinEntry[],

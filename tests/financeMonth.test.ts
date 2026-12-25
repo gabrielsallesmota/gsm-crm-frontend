@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
-import { groupOf, monthRows, monthSums, profileResult } from "../src/utils/financeMonth.ts";
+import { entriesOfMonth, groupOf, monthRows, monthSums, profileResult } from "../src/utils/financeMonth.ts";
 import { splitShares } from "../src/utils/financeRules.ts";
 import type { CardOverview, FinEntry, InvoiceSummary } from "../src/types/finance.ts";
 
@@ -43,4 +43,16 @@ test("sobra por perfil: fatura pelo vencimento e transferência só entre perfis
   ] as never;
   assert.equal(profileResult(rows, transfers, "pf", "2031-05"), 1200);
   assert.equal(profileResult(rows, transfers, "pj", "2031-05"), -500);
+});
+
+test("o mês é o do vencimento, não o da data do lançamento", () => {
+  const all = [
+    entry({ id: "lancada-antes", entryDate: "2030-12-25", dueDate: "2031-01-04" }),
+    entry({ id: "vence-depois", entryDate: "2031-01-25", dueDate: "2031-02-04" }),
+    entry({ id: "sem-vencimento", entryDate: "2031-01-10" }),
+    entry({ id: "atrasada", entryDate: "2030-12-01", dueDate: "2030-12-10", status: "overdue" }),
+  ];
+  const ids = (current: boolean) => entriesOfMonth(all, "2031-01", current).map((e) => e.id);
+  assert.deepEqual(ids(false), ["lancada-antes", "sem-vencimento"]);
+  assert.deepEqual(ids(true), ["lancada-antes", "sem-vencimento", "atrasada"]);
 });

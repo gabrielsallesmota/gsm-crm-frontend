@@ -1016,8 +1016,9 @@
 .rowTitle {
   display: block;
   max-width: 100%;
-  padding: 4px 0;
-  font-weight: 600;
+  padding: 4px 0 2px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
   color: var(--heading);
   overflow-wrap: anywhere;
 }
@@ -1029,6 +1030,8 @@
 
 .rowMetaNarrow {
   display: none;
+  font-size: var(--fs-xs);
+  color: var(--muted);
 }
 
 .rowStatus {
@@ -1414,7 +1417,7 @@
   .linkButton,
   .lineButton,
   .choiceItem,
-  .rowTitle,
+  .rowDesc,
   .purchase,
   .checkHit,
   .more summary {

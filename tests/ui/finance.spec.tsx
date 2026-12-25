@@ -76,7 +76,7 @@ function entry(overrides: Partial<FinEntry> = {}): FinEntry {
     accountId: null,
     amountCents: 15_000,
     description: "Ferramentas",
-    entryDate: "2031-03-02",
+    entryDate: `${currentMonth()}-01`,
     dueDate: null,
     paidAt: null,
     paymentMethod: "",
@@ -182,7 +182,7 @@ describe("Mês", () => {
 
   it("'Pagar' abre a baixa; sem mudar nada envia só a data, com mudança envia os extras", async () => {
     api.payEntry.mockResolvedValue(entry({ status: "paid" }));
-    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02" })], total: 1, page: 1, pageSize: 200 });
+    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02", dueDate: day(1) })], total: 1, page: 1, pageSize: 200 });
     await openMonth();
     fireEvent.click(screen.getByRole("button", { name: "Pagar Ferramentas" }));
     let dialog = await screen.findByRole("dialog", { name: "Pagar · Ferramentas" });
@@ -201,6 +201,7 @@ describe("Mês", () => {
   });
 
   it("lançamento futuro: a baixa sugere a data dele e fica fora do lote", async () => {
+    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2031-03-02", dueDate: day(1) })], total: 1, page: 1, pageSize: 200 });
     await openMonth();
     fireEvent.click(screen.getByLabelText("Selecionar Ferramentas"));
     const bar = screen.getByRole("region", { name: "Selecionados" });
@@ -251,7 +252,7 @@ describe("Mês", () => {
 
   it("seleciona vários, soma, paga e exclui em lote com desfazer", async () => {
     api.listEntries.mockResolvedValue({
-      items: [entry({ entryDate: "2020-03-02" }), entry({ id: "e2", description: "Internet", amountCents: 5_000, entryDate: "2020-03-02" })],
+      items: [entry({ entryDate: "2020-03-02", dueDate: day(1) }), entry({ id: "e2", description: "Internet", amountCents: 5_000, entryDate: "2020-03-02", dueDate: day(1) })],
       total: 2, page: 1, pageSize: 200,
     });
     api.bulkPay.mockResolvedValue({ paid: 2, skipped: 0 });
@@ -277,7 +278,7 @@ describe("Mês", () => {
 
   it("falha no lote avisa que nada foi baixado e deixa tentar de novo", async () => {
     api.bulkPay.mockRejectedValueOnce(new Error("conflito")).mockResolvedValue({ paid: 1, skipped: 0 });
-    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02" })], total: 1, page: 1, pageSize: 200 });
+    api.listEntries.mockResolvedValue({ items: [entry({ entryDate: "2020-03-02", dueDate: day(1) })], total: 1, page: 1, pageSize: 200 });
     await openMonth();
     fireEvent.click(screen.getByLabelText("Selecionar Ferramentas"));
     fireEvent.click(screen.getByRole("button", { name: "Marcar como pagas" }));
