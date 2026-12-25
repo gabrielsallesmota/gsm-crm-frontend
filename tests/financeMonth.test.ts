@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
-import { entriesOfMonth, groupOf, monthRows, monthSums, profileResult } from "../src/utils/financeMonth.ts";
+import { entriesOfMonth, groupOf, monthRows, monthSums, profileResult, sortRows } from "../src/utils/financeMonth.ts";
 import { splitShares } from "../src/utils/financeRules.ts";
 import type { CardOverview, FinEntry, InvoiceSummary } from "../src/types/finance.ts";
 
@@ -55,4 +55,20 @@ test("o mês é o do vencimento, não o da data do lançamento", () => {
   const ids = (current: boolean) => entriesOfMonth(all, "2031-01", current).map((e) => e.id);
   assert.deepEqual(ids(false), ["lancada-antes", "sem-vencimento"]);
   assert.deepEqual(ids(true), ["lancada-antes", "sem-vencimento", "atrasada"]);
+});
+
+test("ordenar por vencimento, valor e nome", () => {
+  const rows = monthRows(
+    [
+      entry({ id: "b", description: "Barbeiro", amountCents: 100, dueDate: "2031-03-09" }),
+      entry({ id: "a", description: "Água", amountCents: 500, dueDate: "2031-03-20" }),
+      entry({ id: "c", description: "Condomínio", amountCents: 900, dueDate: "2031-03-05" }),
+    ],
+    [],
+  );
+  const ids = (by: "date" | "amount-desc" | "amount-asc" | "name") => sortRows(rows, by).map((r) => r.id).join("");
+  assert.equal(ids("date"), "cba");
+  assert.equal(ids("amount-desc"), "cab");
+  assert.equal(ids("amount-asc"), "bac");
+  assert.equal(ids("name"), "abc");
 });

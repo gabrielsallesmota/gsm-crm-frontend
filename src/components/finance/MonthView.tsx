@@ -19,6 +19,8 @@ import {
   monthRows,
   monthSums,
   profileResult,
+  sortRows,
+  type SortBy,
   rowAccount,
   rowAmount,
   rowCategory,
@@ -107,6 +109,7 @@ export function MonthView({
   const [showSearch, setShowSearch] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [groupBy, setGroupBy] = useState<GroupBy>("status");
+  const [sortBy, setSortBy] = useState<SortBy>("date");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [open, setOpen] = useState<{ entry: FinEntry; start: "edit" | "pay" } | null>(null);
   const [paying, setPaying] = useState<{ card: CardOverview; invoice: InvoiceSummary } | null>(null);
@@ -156,8 +159,8 @@ export function MonthView({
             (!filters.status || e.status === filters.status)
           );
         })
-        .sort((a, b) => a.date.localeCompare(b.date));
-  const groups = groupRows(rows, groupBy, names);
+;
+  const groups = groupRows(sortRows(rows, sortBy), groupBy, names);
   const sums = monthSums(monthAll);
   const transfers = !ready || kind || flat ? [] : ready.transfers;
 
@@ -327,7 +330,7 @@ export function MonthView({
               ))}
             </div>
             <Button className={styles.onlyNarrow} onClick={() => setShowSearch((v) => !v)} aria-expanded={showSearch}>
-              Buscar
+              Buscar e ordenar
             </Button>
             <div className={showSearch ? styles.tools : `${styles.tools} ${styles.toolsClosed}`}>
               <input
@@ -345,6 +348,15 @@ export function MonthView({
                   <option value="category">Por categoria</option>
                   <option value="account">Por conta</option>
                   <option value="date">Por data</option>
+                </select>
+              </label>
+              <label className={styles.inlineLabel}>
+                Ordenar
+                <select className={styles.control} value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
+                  <option value="date">Vencimento</option>
+                  <option value="amount-desc">Maior valor</option>
+                  <option value="amount-asc">Menor valor</option>
+                  <option value="name">Nome (A–Z)</option>
                 </select>
               </label>
               <Button onClick={() => setExporting(true)}>Exportar CSV</Button>

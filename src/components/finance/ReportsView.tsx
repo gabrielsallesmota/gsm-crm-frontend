@@ -32,7 +32,7 @@ interface MonthTotals {
   expense: number;
 }
 
-/** Série mensal do perfil no regime escolhido (competência = data; caixa = baixa). */
+/** Série mensal do perfil no regime escolhido (competência = vencimento; caixa = baixa). */
 async function series(profileId: string, months: number, regime: Regime): Promise<MonthTotals[]> {
   if (regime === "cash") {
     const r = await financeService.report<{ rows: CashFlowRow[] }>("cash-flow", { profile_id: profileId, months });
@@ -123,7 +123,7 @@ export function ReportsView({
       </div>
       <p className={styles.tileNote}>
         {regime === "accrual"
-          ? "Competência: cada valor entra na data do lançamento."
+          ? "Competência: cada valor entra no mês em que vence."
           : "Caixa: cada valor entra na data em que foi pago ou recebido (cartão sai no pagamento da fatura)."}
       </p>
 
@@ -523,7 +523,7 @@ function Biggest({
             <button type="button" className={`${styles.line} ${styles.lineButton}`} onClick={() => setOpen(e)} aria-haspopup="dialog">
               <span className={styles.lineMain}>
                 <strong>{e.description}</strong>
-                <span className={styles.rowMeta}> · {dayMonth(e.entryDate)} · {names.get(e.categoryId ?? "") ?? "Sem categoria"}</span>
+                <span className={styles.rowMeta}> · {dayMonth(e.dueDate ?? e.entryDate)} · {names.get(e.categoryId ?? "") ?? "Sem categoria"}</span>
               </span>
               <span>{formatCents(e.amountCents)}</span>
             </button>

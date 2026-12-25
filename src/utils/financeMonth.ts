@@ -115,6 +115,19 @@ export function rowAccount(row: MonthRow, names: RowNames): string {
   return row.type === "invoice" ? row.card.account.name : "Sem conta";
 }
 
+export type SortBy = "date" | "amount-desc" | "amount-asc" | "name";
+
+/** Ordem das linhas dentro de cada grupo; empate fica pelo vencimento. */
+export function sortRows(rows: MonthRow[], by: SortBy): MonthRow[] {
+  const byDate = (a: MonthRow, b: MonthRow) => a.date.localeCompare(b.date);
+  return [...rows].sort((a, b) => {
+    if (by === "amount-desc") return rowAmount(b) - rowAmount(a) || byDate(a, b);
+    if (by === "amount-asc") return rowAmount(a) - rowAmount(b) || byDate(a, b);
+    if (by === "name") return rowDescription(a).localeCompare(rowDescription(b), "pt-BR") || byDate(a, b);
+    return byDate(a, b);
+  });
+}
+
 /** "Vencidas", "A pagar"…, ou por categoria / conta / dia. */
 export function groupRows(rows: MonthRow[], by: GroupBy, names: RowNames): MonthGroup[] {
   const groups = new Map<string, MonthGroup>();
